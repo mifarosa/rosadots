@@ -245,6 +245,22 @@ function playOut(t: T, conns: [string, string]) {
   assert.equal((t.last('y', 'error') as { reason: string }).reason, 'not_found');
 }
 
+// After a player leaves, the clock stops and the room takes no more moves.
+{
+  const t = setup();
+  pair(t, 20);
+  t.send('a', { t: 'leave' });
+  t.clear();
+  t.advance(5 * 60_000);
+  assert.equal(t.msgs('b').length, 0, 'no auto moves in an abandoned room');
+  t.send('b', { t: 'move', move: { kind: 'h', r: 0, c: 0 } });
+  assert.equal((t.last('b', 'error') as { reason: string }).reason, 'not_found');
+  // b can still leave cleanly, which removes the room.
+  t.send('b', { t: 'leave' });
+  assert.equal(t.lobby.stats().rooms, 0);
+  assert.equal(t.lobby.stats().connections, 0);
+}
+
 // Creating a new room leaves the old one.
 {
   const t = setup();

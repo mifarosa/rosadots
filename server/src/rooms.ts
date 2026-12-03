@@ -258,12 +258,17 @@ export class Lobby {
 
   private leave(conn: string): void {
     this.dequeue(conn);
-    const ctx = this.context(conn);
-    if (!ctx) return;
-    const { room, seat } = ctx;
+    const ctx = this.where.get(conn);
+    const room = ctx && this.rooms.get(ctx.code);
     this.where.delete(conn);
+    if (!ctx || !room) return;
+    const seat = ctx.seat;
     room.seats[seat] = null;
     room.closed = true;
+    // Stop the move clock, or it would keep auto-playing in an abandoned room.
+    room.cancelTimer?.();
+    room.cancelTimer = null;
+    room.deadline = null;
     const other = room.seats[1 - seat];
     if (!other) return this.deleteRoom(room, false);
     if (other.conn) this.deps.send(other.conn, { t: 'left' });
@@ -326,10 +331,12 @@ export class Lobby {
     this.sendGame(room, undefined, who);
   }
 
+  // The room a connection plays in. A closed room (the other player left) no
+  // longer accepts moves, undo or rematch: the game is over for both.
   private context(conn: string): { room: Room; seat: Player } | null {
     const ctx = this.where.get(conn);
     const room = ctx && this.rooms.get(ctx.code);
-    return ctx && room ? { room, seat: ctx.seat } : null;
+    return ctx && room && !room.closed ? { room, seat: ctx.seat } : null;
   }
 
   // Take a connection out of whatever it was doing (queue or room).
