@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { chooseMove, Level, Rng, sacrificeCost } from './ai';
+import { searchMove } from './search';
 import {
   adjacentBoxes,
   applyMove,
@@ -96,6 +97,85 @@ for (const level of ['easy', 'medium'] as Level[]) {
     else if (w !== 'draw') easyWins++;
   }
   assert.ok(mediumWins > easyWins * 2, `medium ${mediumWins} vs easy ${easyWins}`);
+}
+
+// Hard plays the endgame perfectly: its move is as good as the best one found by
+// brute force (an independent minimax over game.ts, on positions with few lines left).
+{
+  const memo = new Map<string, number>();
+  const keyOf = (s: GameState) => [...s.h.flat(), ...s.v.flat()].map((x) => (x === null ? 0 : 1)).join('');
+  // Best box difference for the player to move.
+  const best = (s: GameState): number => {
+    if (isOver(s)) return 0;
+    const k = keyOf(s);
+    const hit = memo.get(k);
+    if (hit !== undefined) return hit;
+    let top = -Infinity;
+    for (const m of legalMoves(s)) top = Math.max(top, worth(s, m));
+    memo.set(k, top);
+    return top;
+  };
+  const worth = (s: GameState, m: Move): number => {
+    const n = applyMove(s, m);
+    const gained = n.scores[s.current] - s.scores[s.current];
+    return n.current === s.current ? gained + best(n) : -best(n);
+  };
+
+  const rng = seeded(5);
+  let checked = 0;
+  for (let g = 0; g < 80; g++) {
+    let s = newGame(3 + (g % 2));
+    const stopAt = 5 + Math.floor(rng() * 6); // 5..10 lines left
+    while (!isOver(s) && legalMoves(s).length > stopAt) {
+      const ms = legalMoves(s);
+      s = applyMove(s, ms[Math.floor(rng() * ms.length)]);
+    }
+    if (isOver(s)) continue;
+    const m = searchMove(s, { rng, nodeBudget: 5_000_000, timeBudgetMs: 60_000 })!;
+    assert.equal(worth(s, m), best(s), `not optimal with ${legalMoves(s).length} lines left`);
+    checked++;
+  }
+  assert.ok(checked > 40);
+}
+
+// Hard beats medium over full games, and answers quickly even on the biggest board.
+{
+  const rng = seeded(3);
+  let hardWins = 0;
+  let mediumWins = 0;
+  for (let game = 0; game < 12; game++) {
+    const hardPlays = (game % 2) as 0 | 1;
+    let s = newGame(3);
+    while (!isOver(s)) s = applyMove(s, chooseMove(s, s.current === hardPlays ? 'hard' : 'medium', rng));
+    const w = winner(s);
+    if (w === hardPlays) hardWins++;
+    else if (w !== 'draw') mediumWins++;
+  }
+  assert.ok(hardWins >= mediumWins * 4 && hardWins >= 8, `hard ${hardWins} vs medium ${mediumWins}`);
+
+  const started = Date.now();
+  const m = chooseMove(newGame(12), 'hard', seeded(1));
+  assert.ok(Date.now() - started < 3000, 'hard answers within a few seconds on 12x12');
+  assert.ok(legalMoves(newGame(12)).some((x) => x.kind === m.kind && x.r === m.r && x.c === m.c));
+}
+
+// `slip` makes the computer play like the easy level now and then.
+{
+  const rng = seeded(9);
+  let hardWins = 0;
+  let slipWins = 0;
+  for (let game = 0; game < 24; game++) {
+    const seat = (game % 2) as 0 | 1;
+    let s = newGame(4);
+    while (!isOver(s)) {
+      const careless = s.current === seat ? 0.6 : 0;
+      s = applyMove(s, chooseMove(s, 'hard', rng, careless));
+    }
+    const w = winner(s);
+    if (w === seat) slipWins++;
+    else if (w !== 'draw') hardWins++;
+  }
+  assert.ok(slipWins < hardWins, `careless hard ${slipWins} vs perfect hard ${hardWins}`);
 }
 
 // undoTo goes back to the requested player's turn.

@@ -14,6 +14,16 @@ export const COLOR_NAMES: Record<ColorId, string> = {
   turkuaz: 'Turkuaz',
 };
 
+// Every color has an animal friend, shown next to the player's name.
+export const COLOR_ANIMALS: Record<ColorId, string> = {
+  pembe: '🐷',
+  mavi: '🐳',
+  yesil: '🐸',
+  turuncu: '🦊',
+  mor: '🦄',
+  turkuaz: '🐬',
+};
+
 export interface Theme {
   id: ThemeId;
   bg: string; // screen background
@@ -105,4 +115,25 @@ export function pickColor(s: Settings, who: 'p1' | 'p2', color: ColorId): Settin
 export function opponentColor(mine: ColorId, theirs: ColorId | undefined): ColorId {
   if (theirs && theirs !== mine) return theirs;
   return COLOR_IDS.find((id) => id !== mine) as ColorId;
+}
+
+// A darker version of a color (amount 0..1), for the "thick edge" of buttons.
+export function shade(hex: string, amount: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const dark = (v: number) => Math.round(v * (1 - amount));
+  const [r, g, b] = [dark((n >> 16) & 255), dark((n >> 8) & 255), dark(n & 255)];
+  return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
+}
+
+// Reads saved settings, which may be missing, old or damaged. Anything that
+// does not make sense falls back to the defaults, and the two players never
+// end up with the same color.
+export function parseSettings(raw: unknown): Settings {
+  const x = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  const theme: ThemeId = x.theme === 'dark' ? 'dark' : 'light';
+  const color = (v: unknown, fallback: ColorId): ColorId => (COLOR_IDS.includes(v as ColorId) ? (v as ColorId) : fallback);
+  const p1 = color(x.p1, DEFAULT_SETTINGS.p1);
+  let p2 = color(x.p2, DEFAULT_SETTINGS.p2);
+  if (p2 === p1) p2 = COLOR_IDS.find((id) => id !== p1) as ColorId;
+  return { theme, p1, p2 };
 }

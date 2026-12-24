@@ -1,4 +1,5 @@
-import { GestureResponderEvent, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, GestureResponderEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Cell, GameState, Move } from '../game';
 import { useLook } from '../look';
 import { pickMove } from '../pickMove';
@@ -17,6 +18,19 @@ function allLines(s: GameState): Line[] {
   return lines.sort((a, b) => Number(b.owner === null) - Number(a.owner === null));
 }
 
+// A won box pops in.
+function Box({ frame, tint, color, fontSize }: { frame: object; tint: string; color: string; fontSize: number }) {
+  const scale = useRef(new Animated.Value(0.4)).current;
+  useEffect(() => {
+    Animated.spring(scale, { toValue: 1, friction: 4, tension: 140, useNativeDriver: true }).start();
+  }, [scale]);
+  return (
+    <Animated.View style={[styles.box, frame, { backgroundColor: tint, transform: [{ scale }] }]}>
+      <Text style={[styles.mark, { color, fontSize }]}>✕</Text>
+    </Animated.View>
+  );
+}
+
 const key = (m: Move) => `${m.kind}${m.r}-${m.c}`;
 
 export function Board({
@@ -33,10 +47,10 @@ export function Board({
   onMiss: () => void;
 }) {
   const { theme, colors, tints } = useLook();
-  const dot = Math.max(5, Math.min(10, size / (state.cols * 6)));
+  const dot = Math.max(6, Math.min(12, size / (state.cols * 5)));
   const pad = dot + 2;
   const cell = Math.floor((size - pad * 2) / Math.max(state.rows, state.cols));
-  const thick = Math.max(3, Math.min(8, cell / 6));
+  const thick = Math.max(4, Math.min(10, cell / 5));
   const guide = Math.max(2, thick * 0.45);
 
   // Rectangle of a line with thickness `t`, centered on the line.
@@ -60,16 +74,13 @@ export function Board({
         {state.owner.map((row, r) =>
           row.map((o, c) =>
             o === null ? null : (
-              <View
+              <Box
                 key={`b${r}-${c}`}
-                style={[
-                  styles.box,
-                  { left: pad + c * cell, top: pad + r * cell, width: cell, height: cell },
-                  { backgroundColor: tints[o] },
-                ]}
-              >
-                <Text style={[styles.mark, { color: colors[o], fontSize: cell * 0.6 }]}>✕</Text>
-              </View>
+                frame={{ left: pad + c * cell, top: pad + r * cell, width: cell, height: cell }}
+                tint={tints[o]}
+                color={colors[o]}
+                fontSize={cell * 0.6}
+              />
             ),
           ),
         )}

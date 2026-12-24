@@ -9,9 +9,14 @@ import {
   legalMoves,
   Move,
 } from './game';
+import { searchMove } from './search';
 
-export type Level = 'easy' | 'medium';
+export type Level = 'easy' | 'medium' | 'hard';
 export type Rng = () => number; // returns a number in [0, 1)
+
+// How long the hard level may think before it plays the best move found so far.
+const HARD_NODES = 120_000;
+const HARD_MS = 600;
 
 const pick = <T>(xs: T[], rng: Rng): T => xs[Math.floor(rng() * xs.length)];
 
@@ -36,7 +41,17 @@ export function sacrificeCost(s: GameState, m: Move): number {
 //  easy:   take a box if possible, otherwise play anything.
 //  medium: take a box if possible, otherwise avoid giving the third side;
 //          when every line gives something, give away as little as possible.
-export function chooseMove(s: GameState, level: Level, rng: Rng = Math.random): Move {
+//  hard:   looks ahead (search.ts) and plays the endgame perfectly.
+//
+// `slip` (0..1) is the chance that the computer plays carelessly like the easy
+// level this time. The campaign uses it so early "hard" stages can be beaten.
+export function chooseMove(s: GameState, level: Level, rng: Rng = Math.random, slip = 0): Move {
+  if (slip > 0 && rng() < slip) level = 'easy';
+  if (level === 'hard') {
+    const found = searchMove(s, { rng, nodeBudget: HARD_NODES, timeBudgetMs: HARD_MS });
+    if (found) return found;
+    level = 'medium'; // no time to think at all: fall back to the simpler player
+  }
   const closing = closingMoves(s);
   if (closing.length > 0) return pick(closing, rng);
 

@@ -1,14 +1,8 @@
 // The phone-side OnlineSession against the real server process.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { OnlineSession, OnlineSnapshot, RoomStorage, SavedRoom } from '../../online/session';
+import { startServer } from './testutil';
 
-const PORT = 21000 + (process.pid % 20000);
-const child = spawn(process.execPath, ['--import', 'tsx', 'src/index.ts'], {
-  cwd: new URL('..', import.meta.url).pathname,
-  env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1' },
-  stdio: ['ignore', 'pipe', 'inherit'],
-});
 
 const memoryStorage = (): RoomStorage & { value: SavedRoom | null } => ({
   value: null,
@@ -25,8 +19,8 @@ async function until(s: OnlineSession, ok: (x: OnlineSnapshot) => boolean, what:
 }
 
 async function main() {
-  await new Promise<void>((ok) => child.stdout!.on('data', (d) => String(d).includes('listening') && ok()));
-  const url = `ws://127.0.0.1:${PORT}`;
+  const server = await startServer();
+  const url = server.url;
 
   const storeA = memoryStorage();
   const a = new OnlineSession(url, storeA);
@@ -100,12 +94,12 @@ async function main() {
 
   for (const s of [a2, b, c, d, e]) s.close();
   console.log('session.test.ts: all tests passed');
+  return server.stop;
 }
 
 main()
-  .then(() => (child.kill(), process.exit(0)))
+  .then((stop) => (stop(), process.exit(0)))
   .catch((e) => {
     console.error(e);
-    child.kill();
     process.exit(1);
   });

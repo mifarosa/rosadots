@@ -1,5 +1,16 @@
 import assert from 'node:assert/strict';
-import { COLOR_IDS, DEFAULT_SETTINGS, opponentColor, PALETTE, pickColor, textOn, tint } from './theme';
+import {
+  COLOR_ANIMALS,
+  COLOR_IDS,
+  DEFAULT_SETTINGS,
+  opponentColor,
+  PALETTE,
+  parseSettings,
+  pickColor,
+  shade,
+  textOn,
+  tint,
+} from './theme';
 
 // Picking a free color changes only that player.
 {
@@ -30,5 +41,24 @@ assert.equal(opponentColor('pembe', 'mavi'), 'mavi');
 assert.equal(opponentColor('pembe', 'pembe'), 'mavi');
 assert.equal(opponentColor('mavi', 'mavi'), 'pembe');
 assert.notEqual(opponentColor('pembe', undefined), 'pembe');
+
+// Darker shade for button edges.
+assert.equal(shade('#ffffff', 0), '#ffffff');
+assert.equal(shade('#ff8040', 0.5), '#804020');
+assert.equal(shade('#000000', 0.3), '#000000');
+
+// Every color has its own animal.
+assert.equal(new Set(COLOR_IDS.map((id) => COLOR_ANIMALS[id])).size, COLOR_IDS.length);
+
+// Saved settings: good ones are kept, damaged ones fall back, colors never clash.
+assert.deepEqual(parseSettings({ theme: 'dark', p1: 'mor', p2: 'yesil' }), { theme: 'dark', p1: 'mor', p2: 'yesil' });
+assert.deepEqual(parseSettings(null), DEFAULT_SETTINGS);
+assert.deepEqual(parseSettings('x'), DEFAULT_SETTINGS);
+assert.deepEqual(parseSettings({ theme: 'neon', p1: 'siyah', p2: 7 }), DEFAULT_SETTINGS);
+{
+  const clash = parseSettings({ theme: 'light', p1: 'mavi', p2: 'mavi' });
+  assert.equal(clash.p1, 'mavi');
+  assert.notEqual(clash.p2, 'mavi');
+}
 
 console.log('theme.test.ts: all tests passed');

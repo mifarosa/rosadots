@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { GameState, isOver, Move, Player, winner } from '../game';
 import { useLook } from '../look';
+import { textOn } from '../theme';
 import { ConfirmButton } from './Buttons';
 
 // local:  a person on this phone (has a confirm button)
@@ -20,7 +21,7 @@ function panelText(o: {
   if (isOver(state)) {
     const w = winner(state);
     if (w === 'draw') return 'Berabere! 🤝';
-    if (kind === 'cpu') return w === p ? 'Kazandım! 😎' : 'Kazandın, tebrikler!';
+    if (kind === 'cpu') return w === p ? 'Kazandım! 😎' : 'Kazandın, tebrikler! 🎉';
     if (kind === 'remote') return w === p ? 'Rakip kazandı' : 'Rakip kaybetti';
     return w === p ? '🎉 Kazandın!' : 'Oyun bitti';
   }
@@ -28,12 +29,13 @@ function panelText(o: {
   if (state.current !== p) return kind === 'local' ? 'Rakip oynuyor…' : 'Sıra sende!';
   if (kind !== 'local') return 'Düşünüyor… 🤔';
   if (missed) return 'Çizgiye biraz daha yakın dokun 👆';
-  return pending ? 'Bu çizgi mi? Tekrar dokun ya da ✓ Çiz' : 'Sıra sende! Bir çizgi seç';
+  return pending ? 'Bu çizgi mi? Tekrar dokun ya da ✓ Çiz' : 'Sıra sende! Bir çizgi seç 👆';
 }
 
 export function PlayerPanel({
   p,
   name,
+  avatar,
   kind,
   state,
   pending,
@@ -45,6 +47,7 @@ export function PlayerPanel({
 }: {
   p: Player;
   name: string;
+  avatar: string; // an emoji
   kind: PanelKind;
   state: GameState;
   pending: Move | null;
@@ -62,16 +65,22 @@ export function PlayerPanel({
       style={[
         styles.panel,
         { borderColor: colors[p], backgroundColor: active ? tints[p] : theme.panel },
+        active && styles.activePanel,
         flipped && { transform: [{ rotate: '180deg' }] },
       ]}
     >
       <View style={styles.row}>
-        <View style={styles.score}>
-          <Text style={[styles.name, { color: colors[p] }]}>{name}</Text>
-          <Text style={[styles.scoreValue, { color: theme.ink }]}>{state.scores[p]}</Text>
-          {active && seconds !== null && (
-            <Text style={[styles.clock, { color: seconds <= 5 ? '#e5484d' : theme.muted }]}>⏱ {seconds}</Text>
-          )}
+        <View style={[styles.avatar, { backgroundColor: tints[p] }]}>
+          <Text style={styles.avatarText}>{avatar}</Text>
+        </View>
+        <Text style={[styles.name, { color: theme.ink }]} numberOfLines={1}>
+          {name}
+        </Text>
+        {active && seconds !== null && (
+          <Text style={[styles.clock, { color: seconds <= 5 ? '#e5484d' : theme.muted }]}>⏱ {seconds}</Text>
+        )}
+        <View style={[styles.score, { backgroundColor: colors[p] }]}>
+          <Text style={[styles.scoreText, { color: textOn(colors[p]) }]}>{state.scores[p]}</Text>
         </View>
         {kind === 'local' && (
           <ConfirmButton color={colors[p]} disabled={!active || pending === null} onPress={onConfirm} />
@@ -85,11 +94,14 @@ export function PlayerPanel({
 }
 
 const styles = StyleSheet.create({
-  panel: { alignSelf: 'stretch', borderWidth: 2, borderRadius: 16, paddingVertical: 8, paddingHorizontal: 12, gap: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  score: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  name: { fontSize: 14, fontWeight: '700' },
-  scoreValue: { fontSize: 28, fontWeight: '800' },
-  clock: { fontSize: 16, fontWeight: '700' },
-  text: { fontSize: 14, fontWeight: '600', textAlign: 'center' },
+  panel: { alignSelf: 'stretch', borderWidth: 2.5, borderRadius: 22, paddingVertical: 8, paddingHorizontal: 10, gap: 4 },
+  activePanel: { shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 5 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  avatar: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontSize: 26 },
+  name: { flex: 1, fontSize: 16, fontWeight: '800' },
+  clock: { fontSize: 16, fontWeight: '800' },
+  score: { minWidth: 44, height: 44, paddingHorizontal: 8, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  scoreText: { fontSize: 24, fontWeight: '800' },
+  text: { fontSize: 14, fontWeight: '700', textAlign: 'center' },
 });
