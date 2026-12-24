@@ -7,7 +7,7 @@ Mobile (iOS + Android) Dots and Boxes game built with React Native + Expo. Owner
 - Talk to the user in Turkish. Code comments in English.
 - Keep dependencies minimal. Prefer plain React Native views over extra libraries.
 - Game rules live ONLY in `game.ts` (pure TypeScript, no React/RN imports). The same file will later run on the online server to validate moves.
-- Run `npm test` after any change to the pure files (`game.ts`, `ai.ts`, `pickMove.ts`, `theme.ts`, `protocol.ts`, `server/src/rooms.ts`), and `npm run typecheck` after any change to UI files (`App.tsx`, `screens/`, `components/`, `look.tsx`, `online/`). After any change to `server/`, also run `npm test` and `npm run typecheck` inside `server/` (end-to-end tests over real sockets).
+- Run `npm test` after any change to the pure files (`game.ts`, `ai.ts`, `search.ts`, `campaign.ts`, `pickMove.ts`, `theme.ts`, `protocol.ts`, `server/src/rooms.ts`), and `npm run typecheck` after any change to UI files (`App.tsx`, `screens/`, `components/`, `look.tsx`, `online/`). After any change to `server/`, also run `npm test` and `npm run typecheck` inside `server/` (end-to-end tests over real sockets).
 - Never change a message in `protocol.ts` without checking both `server/` and `online/session.ts`: an old app build talks to the new server.
 
 ## Game rules (implemented)
@@ -22,12 +22,14 @@ Mobile (iOS + Android) Dots and Boxes game built with React Native + Expo. Owner
 Pure TypeScript at the repo root (no React / RN imports, so the online server can reuse them):
 
 - `game.ts`: state, `newGame`, `applyMove`, `isLegal`, `isOver`, `winner`, `undo` (replays history), `undoTo` (undo until a given player's turn), `closingMoves`, `legalMoves`. State is immutable. `h` lines are (rows+1) x cols, `v` lines are rows x (cols+1). Each line stores which player drew it (0 | 1 | null).
-- `ai.ts`: `chooseMove(state, level, rng?)` for the computer. `easy`: takes a box if it can, else random. `medium`: takes a box, else avoids giving the third side, else gives away as little as possible (`sacrificeCost`). A `hard` level (chains / search) is planned.
+- `ai.ts`: `chooseMove(state, level, rng?, slip?)` for the computer. `easy`: takes a box if it can, else random. `medium`: takes a box, else avoids giving the third side, else gives away as little as possible (`sacrificeCost`). `hard`: `search.ts`. `slip` (0..1) is the chance of playing carelessly like easy, so early hard stages of the adventure can be won.
+- `search.ts`: the hard level. Alpha-beta with a transposition table on a compact mutable board; taking a box does not use up depth; iterative deepening under a node/time budget (600 ms), and once few lines are left it reaches the end of the game, so the endgame is perfect (checked against an independent brute force in `ai.test.ts`). Do not make it slower: it blocks the JS thread on a phone.
+- `campaign.ts`: the adventure. `STAGES` (10 stages: board 3x3 to 10x10, computer easy to hard, each with a `slip`), `starsFor` (win = 1 star, clear win 2-3), unlocking, `parseProgress`. Tests: `campaign.test.ts`.
 - `pickMove.ts`: turns a tap into a line (nearest free edge of the tapped box, ignores the middle of big boxes).
-- `theme.ts`: light/dark themes, player color palettes (deeper in light, brighter in dark), `pickColor` (picking the other player's color swaps), `tint`, `textOn`.
+- `theme.ts`: light/dark themes, player color palettes (deeper in light, brighter in dark), each color's animal (`COLOR_ANIMALS`), `pickColor` (picking the other player's color swaps), `tint`, `shade`, `textOn`, `parseSettings`.
 - `protocol.ts`: messages between phones and the online server, and the validation of untrusted input. Shared by both sides.
-- `config.ts`: `GameOptions` (opponent friend/cpu, level) and player names. The computer is always player 2 (top panel).
-- Tests next to each file: `game.test.ts`, `ai.test.ts`, `pickMove.test.ts`, `theme.test.ts`, `protocol.test.ts`.
+- `config.ts`: `GameOptions` (opponent friend/cpu, level), `LOCAL_SIZES` and player names. The computer is always player 2 (top panel).
+- Tests next to each file: `game.test.ts`, `ai.test.ts`, `pickMove.test.ts`, `theme.test.ts`, `campaign.test.ts`, `protocol.test.ts`.
 
 Online:
 
@@ -38,10 +40,12 @@ Online:
 
 UI (React Native):
 
-- `App.tsx`: only the screen flow menu -> setup -> game and the shared theme/options state.
+- `App.tsx`: the screen flow and the shared state. menu -> adventure map -> stage; menu -> setup (board, difficulty, theme, colors) -> game (vs computer or two people); menu -> online. Loads and saves settings and adventure progress (`storage.ts`, AsyncStorage) before showing anything.
+- `storage.ts`: small JSON helpers on AsyncStorage; `feedback.ts`: haptics (a line selected / drawn, a box won, game over), fired from `GameView`.
 - `look.tsx`: `LookContext` (theme + per-player colors). Colors are never hard-coded; read them with `useLook()`.
-- `screens/Menu.tsx`, `screens/Setup.tsx` (opponent, level, theme, colors), `screens/Game.tsx` (turn logic, computer timers, undo).
-- `components/Board.tsx`: a transparent `Pressable` overlay sits on top of a `pointerEvents="none"` visual layer, so tap coordinates are exact. `components/PlayerPanel.tsx`: score + own confirm button; kinds `local` / `cpu` / `remote`. `components/GameView.tsx`: the game screen shared by local, computer and online play (panels, board, banner, footer); the parent owns the state. The top panel is rotated 180 degrees for face-to-face play on one phone (not against the computer or online). `components/Fields.tsx`: `Field`, `ColorField`. `components/Buttons.tsx`: `PrimaryButton`, `QuietButton`, `ConfirmButton`, `Segmented`.
+- `screens/Menu.tsx` (four modes), `screens/Campaign.tsx` (adventure map: winding path, stars, locks), `screens/Setup.tsx` (board, difficulty, theme, colors), `screens/Game.tsx` (turn logic, computer timers, undo, game-over card; also plays adventure stages via the `campaign` prop).
+- `components/Board.tsx`: a transparent `Pressable` overlay sits on top of a `pointerEvents="none"` visual layer, so tap coordinates are exact. `components/PlayerPanel.tsx`: score + own confirm button; kinds `local` / `cpu` / `remote`. `components/GameView.tsx`: the game screen shared by local, computer and online play (panels, board, banner, footer); the parent owns the state. The top panel is rotated 180 degrees for face-to-face play on one phone (not against the computer or online). `components/Fields.tsx`: `Field`, `ColorField`. `components/Buttons.tsx`: `PrimaryButton`, `QuietButton`, `ConfirmButton`, `Segmented` (chunky buttons with a thick darker edge). `components/ResultCard.tsx`: the game-over card.
+- The look is meant for children: each color has an animal friend shown in the player panel, bold rounded shapes, a paper-like card under the board, boxes pop in when won. Captured boxes keep the paper-game X mark.
 - Line drawing is select-then-confirm: first tap highlights a line, tapping it again (or the player's own "Çiz" button) draws it.
 
 ## Setup
@@ -80,9 +84,9 @@ The bundle id / package cannot change after store release.
 
 1. Test on a real phone via Expo Go. Check tap comfort on 12x12.
 2. Preview-then-confirm mode (first tap highlights the line, second tap confirms), keep Undo.
-3. Haptics (`expo-haptics`) on line draw and box capture; optional sound.
-4. Play vs computer: easy and medium are done. Next: hard level (chain counting / double-cross, alpha-beta search with a depth limit on big boards).
-5. Online multiplayer: code is written and tested (room codes, reconnect, quick match, move clock, undo with consent, rematch). Still to do: deploy `server/` with `server/install.sh` (needs the DNS A record `rosadots.mifarosa.com` -> `217.18.208.118` and ports 80/443 open in the hosting provider's firewall), then try it on two real phones. Not done yet: persisting theme/color choices, push notification when it is your turn.
+3. Haptics are done (`expo-haptics`). Optional sound is not.
+4. Play vs computer: easy, medium and hard are done, plus a 10-stage adventure.
+5. Online multiplayer: code is written and tested (room codes, reconnect, quick match, move clock, undo with consent, rematch). Still to do: deploy `server/` with `server/install.sh` (needs the DNS A record `rosadots.mifarosa.com` -> `217.18.208.118` and ports 80/443 open in the hosting provider's firewall), then try it on two real phones. Settings and adventure progress are saved on the phone. Not done yet: push notification when it is your turn. Check the live server with `cd server && npm run smoke`.
 6. Store prep: icon, splash, privacy policy, EAS Build for iOS/Android.
 
 ## Known notes

@@ -37,7 +37,10 @@ export function ResultCard({
         <Text style={styles.emoji}>{emoji}</Text>
         <Text style={[styles.title, { color: theme.ink }]}>{title}</Text>
         {stars !== undefined && (
-          <Text style={styles.stars}>{'⭐'.repeat(stars) + '☆'.repeat(3 - stars)}</Text>
+          <Text style={styles.stars}>
+            {'⭐'.repeat(stars)}
+            <Text style={{ color: theme.border }}>{'☆'.repeat(3 - stars)}</Text>
+          </Text>
         )}
         <View style={styles.actions}>
           {actions.map((a) =>

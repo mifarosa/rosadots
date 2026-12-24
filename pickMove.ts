@@ -8,6 +8,7 @@ import { GameState, isLegal, Move } from './game';
 // selected: outside the board, or in the middle of a big box where all four
 // edges are about equally close and any choice would be a guess.
 export function pickMove(s: GameState, x: number, y: number, cell: number): Move | null {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null; // no usable touch position
   const c = Math.floor(x / cell);
   const r = Math.floor(y / cell);
   if (r < 0 || c < 0 || r >= s.rows || c >= s.cols) return null;

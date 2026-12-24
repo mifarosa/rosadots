@@ -151,6 +151,17 @@ EXPO_PUBLIC_ONLINE_URL=ws://192.168.1.20:8787
 
 Sonra `npx expo start`. Düz `ws://` yalnızca geliştirmede çalışır; TestFlight/App Store sürümleri `wss://` ister.
 
+## Sunucu çalışıyor mu? (duman testi)
+
+İki sahte oyuncu internetten bağlanır, biri oda kurar, öteki katılır, bir hamle oynanır. Kendi bilgisayarında
+(sunucuda değil) çalıştır; neyin bozuk olduğunu da söyler:
+
+```sh
+cd server && npm install && npm run smoke
+```
+
+Beklenen: beş satır `✓`. Başka bir adres için: `npm run smoke -- wss://baska.adres`.
+
 ## Testler
 
 ```sh

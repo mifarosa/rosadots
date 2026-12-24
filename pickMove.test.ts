@@ -27,4 +27,9 @@ assert.equal(pickMove(s, 20, 500, cell), null);
 // Small boxes (hard to hit on 12x12) always pick the nearest edge, even in the middle.
 assert.notEqual(pickMove(s, 15, 15, 30), null);
 
+// A missing or broken touch position selects nothing (and never throws).
+assert.equal(pickMove(s, NaN, 20, cell), null);
+assert.equal(pickMove(s, 20, undefined as unknown as number, cell), null);
+assert.equal(pickMove(s, Infinity, 20, cell), null);
+
 console.log('pickMove.test.ts: all tests passed');

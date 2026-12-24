@@ -1,6 +1,7 @@
 // End-to-end: starts the real server process and plays through real WebSockets.
 import assert from 'node:assert/strict';
 import { ServerMsg } from '../../protocol';
+import { runSmoke } from './smoke';
 import { startServer } from './testutil';
 
 
@@ -61,6 +62,11 @@ async function main() {
   const closed = new Promise<void>((ok) => (spam.ws.onclose = () => ok()));
   for (let i = 0; i < 60; i++) spam.send({ t: 'cancelQuick' });
   await closed;
+
+  // The smoke test that is meant for the live server also passes against this one.
+  const lines: string[] = [];
+  await runSmoke(server.url, (l) => lines.push(l));
+  assert.equal(lines.length, 5, lines.join('\n'));
 
   console.log('server.test.ts: all tests passed');
   return server.stop;

@@ -35,33 +35,46 @@ export function Campaign({
           const color = open ? levelColor[stage.level] : theme.border;
           const won = progress[i];
           return (
-            <View key={i} style={{ alignItems: 'center', transform: [{ translateX: WIND[i % WIND.length] }] }}>
-              {i > 0 && <Text style={[styles.dots, { color: theme.border }]}>• • •</Text>}
-              <Pressable
-                disabled={!open}
-                onPress={() => onPlay(i)}
-                style={({ pressed }) => [
-                  styles.node,
-                  {
-                    backgroundColor: color,
-                    borderBottomColor: shade(color, 0.3),
-                    borderBottomWidth: pressed ? 3 : 7,
-                    transform: [{ translateY: pressed ? 4 : 0 }],
-                  },
-                  i === current && { borderColor: theme.ink, borderWidth: 3, borderBottomWidth: pressed ? 3 : 7 },
-                ]}
-              >
-                <Text style={styles.emoji}>{open ? stage.emoji : '🔒'}</Text>
-                <View style={[styles.number, { backgroundColor: theme.panel, borderColor: theme.border }]}>
-                  <Text style={[styles.numberText, { color: theme.ink }]}>{i + 1}</Text>
-                </View>
-              </Pressable>
-              <Text style={[styles.name, { color: open ? theme.ink : theme.muted }]}>{stage.name}</Text>
-              <Text style={[styles.detail, { color: theme.muted }]}>
-                {stage.size}x{stage.size} · {LEVEL_NAMES[stage.level]}
-              </Text>
-              {open && <Text style={styles.starRow}>{won > 0 ? '⭐'.repeat(won) + '☆'.repeat(3 - won) : '☆☆☆'}</Text>}
-            </View>
+            // The whole block (balloon, name, details) is the button, so a tap on the name works too.
+            <Pressable
+              key={i}
+              disabled={!open}
+              onPress={() => onPlay(i)}
+              style={{ alignItems: 'center', transform: [{ translateX: WIND[i % WIND.length] }] }}
+            >
+              {({ pressed }) => (
+                <>
+                  {i > 0 && <Text style={[styles.dots, { color: theme.border }]}>• • •</Text>}
+                  <View
+                    style={[
+                      styles.node,
+                      {
+                        backgroundColor: color,
+                        borderBottomColor: shade(color, 0.3),
+                        borderBottomWidth: pressed ? 3 : 7,
+                        transform: [{ translateY: pressed ? 4 : 0 }],
+                      },
+                      i === current && { borderColor: theme.ink, borderWidth: 3, borderBottomWidth: pressed ? 3 : 7 },
+                    ]}
+                  >
+                    <Text style={styles.emoji}>{open ? stage.emoji : '🔒'}</Text>
+                    <View style={[styles.number, { backgroundColor: theme.panel, borderColor: theme.border }]}>
+                      <Text style={[styles.numberText, { color: theme.ink }]}>{i + 1}</Text>
+                    </View>
+                  </View>
+                  <Text style={[styles.name, { color: open ? theme.ink : theme.muted }]}>{stage.name}</Text>
+                  <Text style={[styles.detail, { color: theme.muted }]}>
+                    {stage.size}x{stage.size} · {LEVEL_NAMES[stage.level]}
+                  </Text>
+                  {open && (
+                    <Text style={styles.starRow}>
+                      {'⭐'.repeat(won)}
+                      <Text style={{ color: theme.border }}>{'☆'.repeat(3 - won)}</Text>
+                    </Text>
+                  )}
+                </>
+              )}
+            </Pressable>
           );
         })}
       </ScrollView>

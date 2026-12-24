@@ -59,8 +59,16 @@ export function Board({
       ? { left: pad + m.c * cell, top: pad + m.r * cell - t / 2, width: cell, height: t }
       : { left: pad + m.c * cell - t / 2, top: pad + m.r * cell, width: t, height: cell };
 
+  // Where the finger touched down. Some platforms (the web) report no position
+  // when the press ends, so this is the fallback.
+  const touchDown = useRef<{ x: number; y: number } | null>(null);
+  const onPressIn = (e: GestureResponderEvent) => {
+    touchDown.current = { x: e.nativeEvent.locationX, y: e.nativeEvent.locationY };
+  };
   const onPress = (e: GestureResponderEvent) => {
-    const m = pickMove(state, e.nativeEvent.locationX - pad, e.nativeEvent.locationY - pad, cell);
+    const end = { x: e.nativeEvent.locationX, y: e.nativeEvent.locationY };
+    const at = Number.isFinite(end.x) && Number.isFinite(end.y) ? end : touchDown.current;
+    const m = at && pickMove(state, at.x - pad, at.y - pad, cell);
     if (m) onTap(m);
     else onMiss();
   };
@@ -140,7 +148,7 @@ export function Board({
         )}
       </View>
       {/* Touch layer on top. */}
-      <Pressable style={StyleSheet.absoluteFill} onPress={onPress} />
+      <Pressable style={StyleSheet.absoluteFill} onPressIn={onPressIn} onPress={onPress} />
     </View>
   );
 }
