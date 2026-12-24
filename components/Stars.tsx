@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
+import { feedback } from '../feedback';
 import { usePop } from '../motion';
 
 function Star({ won, size, delay }: { won: boolean; size: number; delay: number }) {
@@ -10,12 +12,20 @@ function Star({ won, size, delay }: { won: boolean; size: number; delay: number 
   );
 }
 
+// The first star waits until the winning tune is over.
+const SHOW_AT = (i: number) => 1100 + i * 280;
+
 // Three stars, the won ones bright. With `show` they pop in one after another.
 export function Stars({ won, size, show = false }: { won: number; size: number; show?: boolean }) {
+  useEffect(() => {
+    if (!show) return;
+    const rings = Array.from({ length: won }, (_, i) => setTimeout(() => feedback.star(i), SHOW_AT(i)));
+    return () => rings.forEach(clearTimeout);
+  }, [show, won]);
   return (
     <View style={styles.row} accessible accessibilityLabel={`${won} yıldız`}>
       {[0, 1, 2].map((i) => (
-        <Star key={i} won={i < won} size={size} delay={show ? 350 + i * 300 : 0} />
+        <Star key={i} won={i < won} size={size} delay={show ? SHOW_AT(i) : 0} />
       ))}
     </View>
   );

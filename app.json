@@ -41,6 +41,14 @@
           "resizeMode": "contain",
           "backgroundColor": "#E0457B"
         }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
       ]
     ]
   }

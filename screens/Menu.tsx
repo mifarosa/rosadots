@@ -3,6 +3,7 @@ import { Animated, Easing, Pressable, ScrollView, StyleSheet, useWindowDimension
 import { nextStage, Progress, STAGES } from '../campaign';
 import { Tile } from '../components/Buttons';
 import { Logo } from '../components/Logo';
+import { SoundButton } from '../components/SoundButton';
 import { Txt } from '../components/Txt';
 import { feedback } from '../feedback';
 import { useLook } from '../look';
@@ -19,7 +20,7 @@ function Animal({ id, size, delay }: { id: ColorId; size: number; delay: number 
   ]);
   const flip = useRef(new Animated.Value(0)).current;
   const onPress = () => {
-    feedback.select();
+    feedback.hop();
     flip.setValue(0);
     Animated.timing(flip, {
       toValue: 1,
@@ -67,6 +68,9 @@ export function Menu({
   const next = nextStage(progress);
   return (
     <ScrollView contentContainerStyle={styles.menu}>
+      <View style={styles.sound}>
+        <SoundButton />
+      </View>
       <View style={styles.title}>
         <Logo size={Math.min(84, width * 0.18)} />
         <Txt big style={[styles.subtitle, { color: theme.onSky }]}>
@@ -107,6 +111,7 @@ const styles = StyleSheet.create({
     paddingBottom: 18,
     gap: 18,
   },
+  sound: { position: 'absolute', top: 6, right: 14 },
   title: { alignItems: 'center' },
   subtitle: { fontSize: 19, marginTop: -8 },
   tiles: { alignSelf: 'stretch', maxWidth: 460, gap: 14 },

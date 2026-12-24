@@ -56,7 +56,14 @@ assert.equal(shade('#000000', 0.3), '#000000');
 assert.equal(new Set(COLOR_IDS.map((id) => COLOR_ANIMALS[id])).size, COLOR_IDS.length);
 
 // Saved settings: good ones are kept, damaged ones fall back, colors never clash.
-assert.deepEqual(parseSettings({ theme: 'dark', p1: 'mor', p2: 'yesil' }), { theme: 'dark', p1: 'mor', p2: 'yesil' });
+assert.deepEqual(parseSettings({ theme: 'dark', p1: 'mor', p2: 'yesil', sound: false }), {
+  theme: 'dark',
+  p1: 'mor',
+  p2: 'yesil',
+  sound: false,
+});
+// Settings saved before there was sound: it starts switched on.
+assert.equal(parseSettings({ theme: 'dark', p1: 'mor', p2: 'yesil' }).sound, true);
 assert.deepEqual(parseSettings(null), DEFAULT_SETTINGS);
 assert.deepEqual(parseSettings('x'), DEFAULT_SETTINGS);
 assert.deepEqual(parseSettings({ theme: 'neon', p1: 'siyah', p2: 7 }), DEFAULT_SETTINGS);

@@ -4,6 +4,7 @@ import { PrimaryButton, QuietButton } from '../components/Buttons';
 import { DotFace } from '../components/DotFace';
 import { GameView } from '../components/GameView';
 import { ResultCard } from '../components/ResultCard';
+import { SoundButton } from '../components/SoundButton';
 import { Txt } from '../components/Txt';
 import { isOver, Move, movesBy, Player, winner } from '../game';
 import { LookProvider, makeOnlineLook, useLook } from '../look';
@@ -206,6 +207,7 @@ export function OnlineGame({
           <>
             <QuietButton label="Çık" onPress={askLeave} />
             <QuietButton label="Geri Al İste" disabled={!canUndo} onPress={session.askUndo} />
+            <SoundButton />
           </>
         }
       />

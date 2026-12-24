@@ -5,7 +5,9 @@ import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { emptyProgress, parseProgress, Progress, record, STAGES } from './campaign';
 import { Scene } from './components/Scene';
+import { SoundProvider } from './components/SoundButton';
 import { DEFAULT_OPTIONS, GameOptions } from './config';
+import { feedback } from './feedback';
 import { FONT_FILES } from './fonts';
 import { LookProvider, makeLook } from './look';
 import { ONLINE_URL } from './online/config';
@@ -16,6 +18,7 @@ import { Game } from './screens/Game';
 import { Menu } from './screens/Menu';
 import { Online } from './screens/Online';
 import { Setup } from './screens/Setup';
+import { loadSounds, setSoundOn } from './sounds';
 import { loadJson, PROGRESS_KEY, saveJson, SETTINGS_KEY } from './storage';
 import { DEFAULT_SETTINGS, parseSettings, Settings } from './theme';
 import { WorldId, worldForSize } from './worlds';
@@ -56,6 +59,7 @@ export default function App() {
   const session = useMemo(() => new OnlineSession(ONLINE_URL, roomStorage), []);
 
   useEffect(() => {
+    loadSounds();
     Promise.all([loadJson(SETTINGS_KEY), loadJson(PROGRESS_KEY)]).then(([s, p]) => {
       setSettings(parseSettings(s));
       setProgress(parseProgress(p));
@@ -63,9 +67,17 @@ export default function App() {
     });
   }, []);
 
+  useEffect(() => setSoundOn(settings.sound), [settings.sound]);
+
   const changeSettings = (s: Settings) => {
     setSettings(s);
     void saveJson(SETTINGS_KEY, s);
+  };
+  const toggleSound = () => {
+    const sound = !settings.sound;
+    setSoundOn(sound);
+    feedback.capture(1); // switching it on can be heard at once
+    changeSettings({ ...settings, sound });
   };
   const finishStage = (index: number, stars: number) => {
     if (stars === 0) return;
@@ -83,65 +95,67 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <LookProvider value={look}>
-        <View style={styles.root}>
-          <Scene world={worldOf(screen)} bare={screen.name !== 'stage' && screen.name !== 'game'} />
-          {/* The map runs to the very bottom of the screen. */}
-          <SafeAreaView
-            style={styles.root}
-            edges={screen.name === 'campaign' ? ['top'] : ['top', 'bottom', 'left', 'right']}
-          >
-            <StatusBar style={look.theme.statusBar} />
-            {screen.name === 'menu' && (
-              <Menu
-                progress={progress}
-                onCampaign={map}
-                onCpu={() => setScreen({ name: 'setup', mode: 'cpu' })}
-                onFriend={() => setScreen({ name: 'setup', mode: 'friend' })}
-                onOnline={() => setScreen({ name: 'online' })}
-              />
-            )}
-            {screen.name === 'campaign' && (
-              <Campaign progress={progress} onPlay={(index) => setScreen({ name: 'stage', index })} onBack={menu} />
-            )}
-            {screen.name === 'stage' && (
-              // The key restarts the game when the next stage (or the same one again) starts.
-              <Game
-                key={screen.index}
-                size={STAGES[screen.index].size}
-                options={{ opponent: 'cpu', level: STAGES[screen.index].level }}
-                campaign={{
-                  stage: STAGES[screen.index],
-                  hasNext: screen.index + 1 < STAGES.length,
-                  onFinish: (stars) => finishStage(screen.index, stars),
-                  onNext: () => setScreen({ name: 'stage', index: screen.index + 1 }),
-                  onMap: map,
-                }}
-                onExit={map}
-              />
-            )}
-            {screen.name === 'setup' && (
-              <Setup
-                mode={screen.mode}
-                settings={settings}
-                options={options}
-                onSettings={changeSettings}
-                onOptions={setOptions}
-                onStart={(size) =>
-                  setScreen({
-                    name: 'game',
-                    size,
-                    options: { ...options, opponent: screen.mode === 'cpu' ? 'cpu' : 'friend' },
-                  })
-                }
-                onBack={menu}
-              />
-            )}
-            {screen.name === 'game' && <Game size={screen.size} options={screen.options} onExit={menu} />}
-            {screen.name === 'online' && (
-              <Online session={session} settings={settings} onSettings={changeSettings} onExit={menu} />
-            )}
-          </SafeAreaView>
-        </View>
+        <SoundProvider value={{ on: settings.sound, toggle: toggleSound }}>
+          <View style={styles.root}>
+            <Scene world={worldOf(screen)} bare={screen.name !== 'stage' && screen.name !== 'game'} />
+            {/* The map runs to the very bottom of the screen. */}
+            <SafeAreaView
+              style={styles.root}
+              edges={screen.name === 'campaign' ? ['top'] : ['top', 'bottom', 'left', 'right']}
+            >
+              <StatusBar style={look.theme.statusBar} />
+              {screen.name === 'menu' && (
+                <Menu
+                  progress={progress}
+                  onCampaign={map}
+                  onCpu={() => setScreen({ name: 'setup', mode: 'cpu' })}
+                  onFriend={() => setScreen({ name: 'setup', mode: 'friend' })}
+                  onOnline={() => setScreen({ name: 'online' })}
+                />
+              )}
+              {screen.name === 'campaign' && (
+                <Campaign progress={progress} onPlay={(index) => setScreen({ name: 'stage', index })} onBack={menu} />
+              )}
+              {screen.name === 'stage' && (
+                // The key restarts the game when the next stage (or the same one again) starts.
+                <Game
+                  key={screen.index}
+                  size={STAGES[screen.index].size}
+                  options={{ opponent: 'cpu', level: STAGES[screen.index].level }}
+                  campaign={{
+                    stage: STAGES[screen.index],
+                    hasNext: screen.index + 1 < STAGES.length,
+                    onFinish: (stars) => finishStage(screen.index, stars),
+                    onNext: () => setScreen({ name: 'stage', index: screen.index + 1 }),
+                    onMap: map,
+                  }}
+                  onExit={map}
+                />
+              )}
+              {screen.name === 'setup' && (
+                <Setup
+                  mode={screen.mode}
+                  settings={settings}
+                  options={options}
+                  onSettings={changeSettings}
+                  onOptions={setOptions}
+                  onStart={(size) =>
+                    setScreen({
+                      name: 'game',
+                      size,
+                      options: { ...options, opponent: screen.mode === 'cpu' ? 'cpu' : 'friend' },
+                    })
+                  }
+                  onBack={menu}
+                />
+              )}
+              {screen.name === 'game' && <Game size={screen.size} options={screen.options} onExit={menu} />}
+              {screen.name === 'online' && (
+                <Online session={session} settings={settings} onSettings={changeSettings} onExit={menu} />
+              )}
+            </SafeAreaView>
+          </View>
+        </SoundProvider>
       </LookProvider>
     </SafeAreaProvider>
   );

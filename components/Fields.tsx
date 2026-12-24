@@ -2,6 +2,7 @@ import { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLook } from '../look';
 import { ANIMAL_NAMES, COLOR_ANIMALS, COLOR_IDS, COLOR_NAMES, PALETTE, pickColor, Settings } from '../theme';
+import { tapped } from './Buttons';
 import { Txt } from './Txt';
 
 // A titled group of choices on a card.
@@ -49,7 +50,7 @@ export function ColorField({
               accessibilityRole="radio"
               accessibilityLabel={names[id]}
               accessibilityState={{ checked: on }}
-              onPress={() => onSettings(solo ? { ...settings, [who]: id } : pickColor(settings, who, id))}
+              onPress={tapped(() => onSettings(solo ? { ...settings, [who]: id } : pickColor(settings, who, id)))}
               style={[
                 styles.swatch,
                 { backgroundColor: PALETTE[settings.theme][id], borderColor: on ? theme.ink : 'transparent' },

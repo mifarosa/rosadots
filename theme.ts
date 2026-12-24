@@ -99,9 +99,10 @@ export interface Settings {
   theme: ThemeId;
   p1: ColorId;
   p2: ColorId;
+  sound: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { theme: 'light', p1: 'pembe', p2: 'mavi' };
+export const DEFAULT_SETTINGS: Settings = { theme: 'light', p1: 'pembe', p2: 'mavi', sound: true };
 
 // "#rrggbb" + alpha -> "rgba(r,g,b,a)".
 export function tint(hex: string, alpha: number): string {
@@ -147,9 +148,10 @@ export const shade = (hex: string, amount: number): string => mix(hex, '#000000'
 export function parseSettings(raw: unknown): Settings {
   const x = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
   const theme: ThemeId = x.theme === 'dark' ? 'dark' : 'light';
-  const color = (v: unknown, fallback: ColorId): ColorId => (COLOR_IDS.includes(v as ColorId) ? (v as ColorId) : fallback);
+  const color = (v: unknown, fallback: ColorId): ColorId =>
+    COLOR_IDS.includes(v as ColorId) ? (v as ColorId) : fallback;
   const p1 = color(x.p1, DEFAULT_SETTINGS.p1);
   let p2 = color(x.p2, DEFAULT_SETTINGS.p2);
   if (p2 === p1) p2 = COLOR_IDS.find((id) => id !== p1) as ColorId;
-  return { theme, p1, p2 };
+  return { theme, p1, p2, sound: x.sound !== false };
 }

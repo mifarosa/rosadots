@@ -42,7 +42,9 @@ Online:
 UI (React Native):
 
 - `App.tsx`: the screen flow and the shared state. menu -> adventure map -> stage; menu -> setup (board, difficulty, theme, colors) -> game (vs computer or two people); menu -> online. Loads and saves settings and adventure progress (`storage.ts`, AsyncStorage) before showing anything.
-- `storage.ts`: small JSON helpers on AsyncStorage; `feedback.ts`: haptics (a line selected / drawn, a box won, game over), fired from `GameView`.
+- `storage.ts`: small JSON helpers on AsyncStorage; `feedback.ts`: the sound and the vibration of every event (button, line selected / drawn, box won, star, game over); game events are fired from `GameView`, button taps by `tapped()` in `components/Buttons.tsx`.
+- `sounds.ts`: plays the sounds (`expo-audio`), respects the silent switch, mixes with other music. `components/SoundButton.tsx` is the on/off switch (`Settings.sound`). The WAV files are made by `tools/makeSounds.ts`: change a note there and run `npm run sounds`, never edit the files. Boxes won in one turn climb `box1`..`box5`.
+- Children's app: `expo-audio` is configured in `app.json` WITHOUT microphone, recording or background playback. Keep it that way (check with `npx expo config --type introspect`).
 - `components/Scene.tsx`: the scenery behind every screen, drawn with plain Views (`App.tsx` picks the world). `components/Txt.tsx`: ALL text goes through `Txt` (font Baloo 2 from `fonts.ts`; it has every Turkish letter, Fredoka and Lilita One do not have ğ, ş, İ). The weight is in the font name: never set `fontWeight`; use `big` for the heavy one. Plain `Text` is only for emojis.
 - `motion.ts`: `useLoop` (endless animations, still when the phone asks for reduced motion) and `usePop`. `components/DotFace.tsx`: a dot with blinking eyes (the "o"s of `Logo`, the ends of a selected line, the waiting room). `Confetti`, `Cheer` ("Süper!" for 2+ boxes in one turn), `Stars`.
 - `look.tsx`: `LookContext` (theme + per-player colors). Colors are never hard-coded; read them with `useLook()`.
@@ -87,7 +89,7 @@ The bundle id / package cannot change after store release.
 
 1. Test on a real phone via Expo Go. Check tap comfort on 12x12.
 2. Preview-then-confirm mode (first tap highlights the line, second tap confirms), keep Undo.
-3. Haptics are done (`expo-haptics`). Optional sound is not.
+3. Haptics (`expo-haptics`) and sound effects (`expo-audio`) are done.
 4. Play vs computer: easy, medium and hard are done, plus a 10-stage adventure.
 5. Online multiplayer: code is written and tested (room codes, reconnect, quick match, move clock, undo with consent, rematch). Still to do: deploy `server/` with `server/install.sh` (needs the DNS A record `rosadots.mifarosa.com` -> `217.18.208.118` and ports 80/443 open in the hosting provider's firewall), then try it on two real phones. Settings and adventure progress are saved on the phone. Not done yet: push notification when it is your turn. Check the live server with `cd server && npm run smoke`.
 6. Store prep: icon, splash, privacy policy, EAS Build for iOS/Android.

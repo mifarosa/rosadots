@@ -1,5 +1,6 @@
 import { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { feedback } from '../feedback';
 import { useLook } from '../look';
 import { shade, SUN, textOn } from '../theme';
 import { Txt } from './Txt';
@@ -12,9 +13,16 @@ export const edge = (color: string, pressed: boolean) => ({
   transform: [{ translateY: pressed ? 5 : 0 }],
 });
 
+// Runs a button's action with the tap sound.
+export const tapped = (action: () => void) => () => {
+  feedback.tap();
+  action();
+};
+
 function Chunky({
   color,
   disabled,
+  mute,
   onPress,
   style,
   label,
@@ -22,6 +30,7 @@ function Chunky({
 }: {
   color: string;
   disabled?: boolean;
+  mute?: boolean; // the action makes its own sound
   onPress: () => void;
   style: object;
   label?: string; // for screen readers, when the content is more than one text
@@ -30,7 +39,7 @@ function Chunky({
   return (
     <Pressable
       disabled={disabled}
-      onPress={onPress}
+      onPress={mute ? onPress : tapped(onPress)}
       accessibilityRole="button"
       accessibilityLabel={label}
       style={({ pressed }) => [style, edge(color, pressed), disabled && styles.disabled]}
@@ -64,7 +73,7 @@ export function PrimaryButton({
 // The "draw" button of a player.
 export function ConfirmButton({ onPress, disabled }: { onPress: () => void; disabled: boolean }) {
   return (
-    <Chunky color={disabled ? '#e4dbfa' : SUN} disabled={disabled} onPress={onPress} style={styles.confirm}>
+    <Chunky mute color={disabled ? '#e4dbfa' : SUN} disabled={disabled} onPress={onPress} style={styles.confirm}>
       <Txt big style={[styles.confirmText, { color: textOn(SUN) }]}>
         Çiz!
       </Txt>
@@ -120,7 +129,7 @@ export function QuietButton({ label, onPress, disabled }: { label: string; onPre
         disabled && styles.quietOff,
         pressed && styles.pressed,
       ]}
-      onPress={onPress}
+      onPress={tapped(onPress)}
     >
       <Txt style={[styles.quietText, { color: theme.ink }]}>{label}</Txt>
     </Pressable>
@@ -146,7 +155,7 @@ export function Segmented<T extends string>({
         return (
           <Pressable
             key={o.value}
-            onPress={() => onChange(o.value)}
+            onPress={tapped(() => onChange(o.value))}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
             style={[
@@ -188,7 +197,7 @@ const styles = StyleSheet.create({
   wideText: { flex: 1 },
   wideLabel: { fontSize: 28, marginBottom: -8 },
   hint: { fontSize: 16 },
-  quiet: { paddingVertical: 5, paddingHorizontal: 16, borderRadius: 18, borderWidth: 2 },
+  quiet: { paddingVertical: 5, paddingHorizontal: 14, borderRadius: 18, borderWidth: 2 },
   quietText: { fontSize: 14 },
   quietOff: { opacity: 0.45 },
   segRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },

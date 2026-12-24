@@ -4,6 +4,7 @@ import { chooseMove } from '../ai';
 import { QuietButton } from '../components/Buttons';
 import { GameView } from '../components/GameView';
 import { ResultAction, ResultCard } from '../components/ResultCard';
+import { SoundButton } from '../components/SoundButton';
 import { Stage, starsFor } from '../campaign';
 import { GameOptions } from '../config';
 import { applyMove, isLegal, isOver, Move, newGame, undo, undoTo, winner } from '../game';
@@ -171,6 +172,7 @@ export function Game({
               onPress={() => reset(vsCpu ? undoTo(state, 0) : undo(state))}
             />
             <QuietButton label={campaign ? 'Yeniden' : 'Yeni Oyun'} onPress={again} />
+            <SoundButton />
           </>
         }
       />

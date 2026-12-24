@@ -1,7 +1,7 @@
 import { ComponentRef, useRef } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { isUnlocked, LEVEL_NAMES, nextStage, Progress, STAGES, totalStars } from '../campaign';
-import { edge, QuietButton } from '../components/Buttons';
+import { edge, QuietButton, tapped } from '../components/Buttons';
 import { Stars } from '../components/Stars';
 import { Txt } from '../components/Txt';
 import { useLook } from '../look';
@@ -139,7 +139,7 @@ export function Campaign({
                 <Pressable
                   key={stage.world}
                   disabled={!open}
-                  onPress={() => onPlay(i)}
+                  onPress={tapped(() => onPlay(i))}
                   accessibilityRole="button"
                   accessibilityLabel={`Bölüm ${i + 1}, ${stage.name}${open ? '' : ', kilitli'}`}
                   style={[styles.stage, { left: x - 90, top: centerY(i) - NODE / 2 }]}
