@@ -1,101 +1,128 @@
+import { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLook } from '../look';
-import { shade, textOn } from '../theme';
+import { shade, SUN, textOn } from '../theme';
+import { Txt } from './Txt';
 
-// A chunky button with a thick darker edge that sinks when pressed.
+// The thick darker edge of a chunky button, which sinks when pressed.
+export const edge = (color: string, pressed: boolean) => ({
+  backgroundColor: color,
+  borderBottomColor: shade(color, 0.28),
+  borderBottomWidth: pressed ? 2 : 7,
+  transform: [{ translateY: pressed ? 5 : 0 }],
+});
+
 function Chunky({
   color,
   disabled,
   onPress,
   style,
+  label,
   children,
 }: {
   color: string;
   disabled?: boolean;
   onPress: () => void;
   style: object;
-  children: React.ReactNode;
+  label?: string; // for screen readers, when the content is more than one text
+  children: ReactNode;
 }) {
   return (
     <Pressable
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
-        style,
-        {
-          backgroundColor: color,
-          borderBottomColor: shade(color, 0.3),
-          borderBottomWidth: pressed ? 2 : 6,
-          transform: [{ translateY: pressed ? 4 : 0 }],
-        },
-        disabled && styles.disabled,
-      ]}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [style, edge(color, pressed), disabled && styles.disabled]}
     >
       {children}
     </Pressable>
   );
 }
 
+// The yellow "do it" button; other colors for a second choice next to it.
 export function PrimaryButton({
   label,
   onPress,
   disabled,
-  color,
+  color = SUN,
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
-  color?: string; // defaults to player 1's color
+  color?: string;
 }) {
-  const { colors } = useLook();
-  const base = color ?? colors[0];
   return (
-    <Chunky color={base} disabled={disabled} onPress={onPress} style={styles.primary}>
-      <Text style={[styles.primaryText, { color: textOn(base) }]}>{label}</Text>
+    <Chunky color={color} disabled={disabled} onPress={onPress} style={styles.primary}>
+      <Txt big style={[styles.primaryText, { color: textOn(color) }]}>
+        {label}
+      </Txt>
     </Chunky>
   );
 }
 
-// Big rounded "draw" button painted in a player's color.
-export function ConfirmButton({
-  color,
-  onPress,
-  disabled,
-}: {
-  color: string;
-  onPress: () => void;
-  disabled: boolean;
-}) {
+// The "draw" button of a player.
+export function ConfirmButton({ onPress, disabled }: { onPress: () => void; disabled: boolean }) {
   return (
-    <Chunky color={color} disabled={disabled} onPress={onPress} style={styles.confirm}>
-      <Text style={[styles.confirmText, { color: textOn(color) }]}>✓ Çiz</Text>
+    <Chunky color={disabled ? '#e4dbfa' : SUN} disabled={disabled} onPress={onPress} style={styles.confirm}>
+      <Txt big style={[styles.confirmText, { color: textOn(SUN) }]}>
+        Çiz!
+      </Txt>
     </Chunky>
   );
 }
 
-// Small outlined button for secondary actions.
-export function QuietButton({
+// A big picture button for the menu.
+export function Tile({
+  icon,
   label,
+  hint,
+  color,
+  wide,
   onPress,
-  disabled,
 }: {
+  icon: string;
   label: string;
+  hint?: string;
+  color: string;
+  wide?: boolean; // picture beside the text instead of above it
   onPress: () => void;
-  disabled?: boolean;
 }) {
+  const ink = textOn(color);
+  return (
+    <Chunky
+      color={color}
+      onPress={onPress}
+      label={hint ? `${label}, ${hint}` : label}
+      style={wide ? styles.wideTile : styles.tile}
+    >
+      <Text style={wide ? styles.wideIcon : styles.tileIcon}>{icon}</Text>
+      <View style={wide ? styles.wideText : undefined}>
+        <Txt big style={[wide ? styles.wideLabel : styles.tileLabel, { color: ink }]}>
+          {label}
+        </Txt>
+        {hint && <Txt style={[styles.hint, { color: ink }]}>{hint}</Txt>}
+      </View>
+    </Chunky>
+  );
+}
+
+// Small button for secondary actions.
+export function QuietButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
   const { theme } = useLook();
   return (
     <Pressable
       disabled={disabled}
+      accessibilityRole="button"
       style={({ pressed }) => [
         styles.quiet,
-        { borderColor: theme.border },
-        disabled && styles.disabled,
+        { backgroundColor: theme.panel, borderColor: theme.border },
+        disabled && styles.quietOff,
         pressed && styles.pressed,
       ]}
       onPress={onPress}
     >
-      <Text style={[styles.quietText, { color: theme.muted }]}>{label}</Text>
+      <Txt style={[styles.quietText, { color: theme.ink }]}>{label}</Txt>
     </Pressable>
   );
 }
@@ -106,27 +133,33 @@ export function Segmented<T extends string>({
   value,
   onChange,
 }: {
-  options: Array<{ value: T; label: string }>;
+  options: Array<{ value: T; label: string; icon?: string }>;
   value: T;
   onChange: (v: T) => void;
 }) {
   const { theme, colors } = useLook();
   return (
     <View style={styles.segRow}>
-      {options.map((o) => {
+      {options.map((o, i) => {
         const on = o.value === value;
+        const candy = theme.cells[i % theme.cells.length];
         return (
           <Pressable
             key={o.value}
             onPress={() => onChange(o.value)}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
             style={[
               styles.seg,
               on
-                ? { backgroundColor: colors[0], borderColor: shade(colors[0], 0.3) }
-                : { backgroundColor: theme.panel, borderColor: theme.border },
+                ? { backgroundColor: colors[0], borderColor: shade(colors[0], 0.25) }
+                : { backgroundColor: candy, borderColor: shade(candy, 0.14) },
             ]}
           >
-            <Text style={[styles.segText, { color: on ? textOn(colors[0]) : theme.ink }]}>{o.label}</Text>
+            {o.icon && <Text style={styles.segIcon}>{o.icon}</Text>}
+            <Txt big style={[styles.segText, { color: on ? textOn(colors[0]) : theme.ink }]}>
+              {o.label}
+            </Txt>
           </Pressable>
         );
       })}
@@ -135,15 +168,41 @@ export function Segmented<T extends string>({
 }
 
 const styles = StyleSheet.create({
-  primary: { width: 270, height: 62, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  primaryText: { fontSize: 20, fontWeight: '800' },
-  confirm: { height: 54, paddingHorizontal: 22, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  confirmText: { fontSize: 19, fontWeight: '800' },
-  quiet: { paddingVertical: 7, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1.5 },
-  quietText: { fontWeight: '700', fontSize: 13 },
+  primary: { width: 264, height: 66, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  primaryText: { fontSize: 24 },
+  confirm: { height: 56, paddingHorizontal: 20, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  confirmText: { fontSize: 22 },
+  tile: { flex: 1, height: 122, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  tileIcon: { fontSize: 46 },
+  tileLabel: { fontSize: 20, textAlign: 'center' },
+  wideTile: {
+    alignSelf: 'stretch',
+    height: 104,
+    borderRadius: 28,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 18,
+    gap: 14,
+  },
+  wideIcon: { fontSize: 54 },
+  wideText: { flex: 1 },
+  wideLabel: { fontSize: 28, marginBottom: -8 },
+  hint: { fontSize: 16 },
+  quiet: { paddingVertical: 5, paddingHorizontal: 16, borderRadius: 18, borderWidth: 2 },
+  quietText: { fontSize: 14 },
+  quietOff: { opacity: 0.45 },
   segRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
-  seg: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: 16, borderWidth: 2, borderBottomWidth: 4 },
-  segText: { fontSize: 16, fontWeight: '800' },
+  seg: {
+    minWidth: 92,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderBottomWidth: 5,
+    alignItems: 'center',
+  },
+  segIcon: { fontSize: 30 },
+  segText: { fontSize: 17 },
   pressed: { opacity: 0.7 },
-  disabled: { opacity: 0.35 },
+  disabled: { opacity: 0.4 },
 });

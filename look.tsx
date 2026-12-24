@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 import { Player } from './game';
 import {
+  ANIMAL_NAMES,
   COLOR_ANIMALS,
   ColorId,
   DEFAULT_SETTINGS,
@@ -19,6 +20,7 @@ export interface Look {
   colors: [string, string]; // solid color per player
   tints: [string, string]; // translucent color per player
   animals: [string, string]; // each color's animal friend, per player
+  animalNames: [string, string];
 }
 
 function lookFor(themeId: ThemeId, ids: [ColorId, ColorId]): Look {
@@ -27,8 +29,9 @@ function lookFor(themeId: ThemeId, ids: [ColorId, ColorId]): Look {
   return {
     theme,
     colors,
-    tints: [tint(colors[0], theme.tintAlpha), tint(colors[1], theme.tintAlpha)],
+    tints: [tint(colors[0], 0.28), tint(colors[1], 0.28)],
     animals: [COLOR_ANIMALS[ids[0]], COLOR_ANIMALS[ids[1]]],
+    animalNames: [ANIMAL_NAMES[ids[0]], ANIMAL_NAMES[ids[1]]],
   };
 }
 

@@ -1,35 +1,61 @@
-import { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
-import { PrimaryButton } from '../components/Buttons';
+import { useRef } from 'react';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { nextStage, Progress, STAGES } from '../campaign';
+import { Tile } from '../components/Buttons';
+import { Logo } from '../components/Logo';
+import { Txt } from '../components/Txt';
+import { feedback } from '../feedback';
 import { useLook } from '../look';
-import { COLOR_IDS, PALETTE } from '../theme';
+import { useLoop } from '../motion';
+import { ANIMAL_NAMES, COLOR_ANIMALS, COLOR_IDS, ColorId, PALETTE } from '../theme';
 
-const MASCOTS = ['🐷', '🐳', '🦊', '🐸'];
-
-// An animal that hops now and then.
-function Mascot({ emoji, delay }: { emoji: string; delay: number }) {
-  const y = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const hop = Animated.loop(
-      Animated.sequence([
-        Animated.delay(delay),
-        Animated.timing(y, { toValue: -14, duration: 320, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-        Animated.timing(y, { toValue: 0, duration: 320, easing: Easing.in(Easing.quad), useNativeDriver: true }),
-        Animated.delay(1400),
-      ]),
-    );
-    hop.start();
-    return () => hop.stop();
-  }, [y, delay]);
-  return <Animated.Text style={[styles.mascot, { transform: [{ translateY: y }] }]}>{emoji}</Animated.Text>;
+// An animal on the meadow. It hops now and then, and does a flip when tapped.
+function Animal({ id, size, delay }: { id: ColorId; size: number; delay: number }) {
+  const hop = useLoop(true, (v) => [
+    Animated.delay(delay),
+    Animated.timing(v, { toValue: 1, duration: 300, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+    Animated.timing(v, { toValue: 0, duration: 300, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+    Animated.delay(2600 - delay),
+  ]);
+  const flip = useRef(new Animated.Value(0)).current;
+  const onPress = () => {
+    feedback.select();
+    flip.setValue(0);
+    Animated.timing(flip, {
+      toValue: 1,
+      duration: 650,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    }).start();
+  };
+  return (
+    <Pressable onPress={onPress} accessibilityLabel={ANIMAL_NAMES[id]} hitSlop={6}>
+      <Animated.Text
+        style={[
+          {
+            fontSize: size,
+            transform: [
+              { translateY: hop.interpolate({ inputRange: [0, 1], outputRange: [0, -16] }) },
+              { translateY: flip.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -90, 0] }) },
+              { rotate: flip.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) },
+            ],
+          },
+        ]}
+      >
+        {COLOR_ANIMALS[id]}
+      </Animated.Text>
+    </Pressable>
+  );
 }
 
 export function Menu({
+  progress,
   onCampaign,
   onCpu,
   onFriend,
   onOnline,
 }: {
+  progress: Progress;
   onCampaign: () => void;
   onCpu: () => void;
   onFriend: () => void;
@@ -37,37 +63,53 @@ export function Menu({
 }) {
   const { theme } = useLook();
   const palette = PALETTE[theme.id];
+  const { width } = useWindowDimensions();
+  const next = nextStage(progress);
   return (
-    <View style={styles.menu}>
-      <View style={styles.mascots}>
-        {MASCOTS.map((m, i) => (
-          <Mascot key={m} emoji={m} delay={i * 350} />
+    <ScrollView contentContainerStyle={styles.menu}>
+      <View style={styles.title}>
+        <Logo size={Math.min(84, width * 0.18)} />
+        <Txt big style={[styles.subtitle, { color: theme.onSky }]}>
+          Noktaları birleştir, kutuları kap!
+        </Txt>
+      </View>
+      <View style={styles.tiles}>
+        <Tile
+          wide
+          icon={STAGES[next].emoji}
+          label="Macera"
+          hint={`Bölüm ${next + 1}: ${STAGES[next].name}`}
+          color={palette.turuncu}
+          onPress={onCampaign}
+        />
+        <View style={styles.pair}>
+          <Tile icon="🤖" label="Bilgisayar" color={palette.mavi} onPress={onCpu} />
+          <Tile icon="👫" label="İki kişi" color={palette.pembe} onPress={onFriend} />
+        </View>
+        <Tile wide icon="🚀" label="Online" hint="Uzaktaki arkadaşınla" color={palette.mor} onPress={onOnline} />
+      </View>
+      <View style={styles.animals}>
+        {COLOR_IDS.map((id, i) => (
+          <Animal key={id} id={id} size={Math.min(44, width / 10)} delay={i * 380} />
         ))}
       </View>
-      {/* Every letter of the title has its own color. */}
-      <Text style={styles.title}>
-        {'Rosadots'.split('').map((ch, i) => (
-          <Text key={i} style={{ color: palette[COLOR_IDS[i % COLOR_IDS.length]] }}>
-            {ch}
-          </Text>
-        ))}
-      </Text>
-      <Text style={[styles.subtitle, { color: theme.muted }]}>Noktalar ve Kutular</Text>
-      <View style={styles.buttons}>
-        <PrimaryButton label="🗺️  Macera" color={palette.turuncu} onPress={onCampaign} />
-        <PrimaryButton label="🤖  Bilgisayara karşı" color={palette.mavi} onPress={onCpu} />
-        <PrimaryButton label="👥  İki kişi" color={palette.yesil} onPress={onFriend} />
-        <PrimaryButton label="🌐  Online" color={palette.mor} onPress={onOnline} />
-      </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  menu: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6 },
-  mascots: { flexDirection: 'row', gap: 10, height: 56 },
-  mascot: { fontSize: 40 },
-  title: { fontSize: 54, fontWeight: '900', letterSpacing: 1 },
-  subtitle: { fontSize: 17, fontWeight: '700', marginBottom: 22 },
-  buttons: { gap: 14 },
+  menu: {
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: 34,
+    paddingBottom: 18,
+    gap: 18,
+  },
+  title: { alignItems: 'center' },
+  subtitle: { fontSize: 19, marginTop: -8 },
+  tiles: { alignSelf: 'stretch', maxWidth: 460, gap: 14 },
+  pair: { flexDirection: 'row', gap: 14 },
+  animals: { flexDirection: 'row', gap: 8 },
 });

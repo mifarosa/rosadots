@@ -3,6 +3,7 @@ import {
   COLOR_ANIMALS,
   COLOR_IDS,
   DEFAULT_SETTINGS,
+  mix,
   opponentColor,
   PALETTE,
   parseSettings,
@@ -34,13 +35,17 @@ for (const theme of ['light', 'dark'] as const) {
 // Helpers.
 assert.equal(tint('#ff0000', 0.5), 'rgba(255,0,0,0.5)');
 assert.equal(textOn('#000000'), '#ffffff');
-assert.equal(textOn('#ffffff'), '#1b1b27');
+assert.equal(textOn('#ffffff'), '#2c1a5e');
 
 // Opponent color: kept unless it clashes with mine.
 assert.equal(opponentColor('pembe', 'mavi'), 'mavi');
 assert.equal(opponentColor('pembe', 'pembe'), 'mavi');
 assert.equal(opponentColor('mavi', 'mavi'), 'pembe');
 assert.notEqual(opponentColor('pembe', undefined), 'pembe');
+
+assert.equal(mix('#000000', '#ffffff', 0), '#000000');
+assert.equal(mix('#000000', '#ffffff', 1), '#ffffff');
+assert.equal(mix('#ff0000', '#0000ff', 0.5), '#800080');
 
 // Darker shade for button edges.
 assert.equal(shade('#ffffff', 0), '#ffffff');

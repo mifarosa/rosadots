@@ -5,7 +5,7 @@ import { QuietButton } from '../components/Buttons';
 import { GameView } from '../components/GameView';
 import { ResultAction, ResultCard } from '../components/ResultCard';
 import { Stage, starsFor } from '../campaign';
-import { GameOptions, playerNames } from '../config';
+import { GameOptions } from '../config';
 import { applyMove, isLegal, isOver, Move, newGame, undo, undoTo, winner } from '../game';
 import { useLook } from '../look';
 import { PALETTE } from '../theme';
@@ -37,7 +37,7 @@ export function Game({
   campaign?: CampaignInfo;
   onExit: () => void;
 }) {
-  const { theme, animals } = useLook();
+  const { theme, animals, animalNames } = useLook();
   const palette = PALETTE[theme.id];
   const vsCpu = options.opponent === 'cpu';
   const [state, setState] = useState(() => newGame(size));
@@ -100,36 +100,51 @@ export function Game({
   };
   const again = () => reset(newGame(size));
 
-  const names = campaign ? (['Sen', campaign.stage.name] as [string, string]) : playerNames(options);
-  const avatars: [string, string] | undefined = campaign
-    ? [animals[0], campaign.stage.emoji]
-    : vsCpu
-      ? [animals[0], '🤖']
-      : undefined;
+  // In the adventure the computer is the stage's mascot, otherwise a robot.
+  // Two people are simply their animals.
+  const rival = campaign ? campaign.stage : { name: 'Bilgisayar', emoji: '🤖' };
+  const names: [string, string] = vsCpu ? ['Sen', rival.name] : animalNames;
+  const faces: [string, string] = vsCpu ? [animals[0], rival.emoji] : animals;
 
   // What the card at the end of the game says and offers.
-  function result(): { emoji: string; title: string; stars?: number; actions: ResultAction[] } {
+  function result(): { hero: string; title: string; stars?: number; party: boolean; actions: ResultAction[] } {
     const w = winner(state);
-    if (campaign) {
-      const won = w === 0;
-      const actions: ResultAction[] = [];
-      if (won && campaign.hasNext) actions.push({ label: 'Sonraki bölüm ▶', onPress: campaign.onNext, color: palette.yesil });
-      actions.push({ label: won ? 'Tekrar oyna' : 'Tekrar dene', onPress: again, color: palette.mavi });
-      actions.push({ label: 'Harita', onPress: campaign.onMap, quiet: true });
+    const draw = w === 'draw';
+    if (!vsCpu) {
       return {
-        emoji: won ? (stars === 3 ? '🌟' : '🎉') : w === 'draw' ? '🤝' : '💪',
-        title: won ? (stars === 3 ? 'Muhteşem!' : 'Harikasın!') : w === 'draw' ? 'Berabere! Bir daha dene' : 'Olmadı, tekrar dene!',
-        stars: stars,
-        actions,
+        hero: w === 'draw' || w === null ? '🤝' : faces[w],
+        title: w === 'draw' || w === null ? 'Berabere!' : `${names[w]} kazandı!`,
+        party: true,
+        actions: [
+          { label: 'Bir daha!', onPress: again },
+          { label: 'Menü', onPress: onExit, quiet: true },
+        ],
       };
     }
-    const actions: ResultAction[] = [
-      { label: 'Yeni oyun', onPress: again, color: palette.mavi },
-      { label: 'Menü', onPress: onExit, quiet: true },
-    ];
-    if (w === 'draw') return { emoji: '🤝', title: 'Berabere!', actions };
-    if (vsCpu) return w === 0 ? { emoji: '🎉', title: 'Kazandın!', actions } : { emoji: '🤖', title: 'Bilgisayar kazandı', actions };
-    return { emoji: '🎉', title: `${names[w as 0 | 1]} kazandı!`, actions };
+    const won = w === 0;
+    const base = {
+      hero: won ? animals[0] : draw ? '🤝' : rival.emoji,
+      title: won ? (stars === 3 ? 'Muhteşem!' : 'Harikasın!') : draw ? 'Berabere!' : 'Bir daha dene!',
+      party: won,
+    };
+    if (!campaign) {
+      return {
+        ...base,
+        actions: [
+          { label: 'Bir daha!', onPress: again },
+          { label: 'Menü', onPress: onExit, quiet: true },
+        ],
+      };
+    }
+    const actions: ResultAction[] = [];
+    if (won && campaign.hasNext) {
+      actions.push({ label: 'Sonraki bölüm', onPress: campaign.onNext });
+      actions.push({ label: 'Tekrar oyna', onPress: again, color: palette.mavi });
+    } else {
+      actions.push({ label: won ? 'Tekrar oyna' : 'Tekrar dene', onPress: again });
+    }
+    actions.push({ label: 'Harita', onPress: campaign.onMap, quiet: true });
+    return { ...base, stars, actions };
   }
 
   return (
@@ -141,7 +156,7 @@ export function Game({
         bottom={0}
         kinds={['local', vsCpu ? 'cpu' : 'local']}
         names={names}
-        avatars={avatars}
+        avatars={faces}
         // Face to face: the top panel is upside down, unless the computer sits there.
         flipTop={!vsCpu}
         onTap={onTap}
@@ -159,7 +174,9 @@ export function Game({
           </>
         }
       />
-      {over && !hidden && <ResultCard {...result()} onLook={() => setHidden(true)} />}
+      {over && !hidden && (
+        <ResultCard {...result()} faces={faces} scores={state.scores} onLook={() => setHidden(true)} />
+      )}
     </View>
   );
 }

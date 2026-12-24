@@ -2,6 +2,7 @@
 // computer. Pure TypeScript, no React / RN imports.
 
 import { Level } from './ai';
+import { WorldId } from './worlds';
 
 export interface Stage {
   size: number; // square board
@@ -9,19 +10,20 @@ export interface Stage {
   slip: number; // chance the computer plays carelessly (see chooseMove), so early stages can be won
   name: string;
   emoji: string; // the computer's mascot
+  world: WorldId; // the scenery behind the game and on the map
 }
 
 export const STAGES: Stage[] = [
-  { size: 3, level: 'easy', slip: 0, name: 'Minik Başlangıç', emoji: '🐣' },
-  { size: 4, level: 'easy', slip: 0, name: 'Yavru Kedi', emoji: '🐱' },
-  { size: 4, level: 'medium', slip: 0.3, name: 'Orman Kapısı', emoji: '🌳' },
-  { size: 5, level: 'medium', slip: 0.2, name: 'Dağ Yolu', emoji: '⛰️' },
-  { size: 5, level: 'hard', slip: 0.4, name: 'Zeki Tilki', emoji: '🦊' },
-  { size: 6, level: 'medium', slip: 0.1, name: 'Derin Orman', emoji: '🌲' },
-  { size: 6, level: 'hard', slip: 0.3, name: 'Akıllı Baykuş', emoji: '🦉' },
-  { size: 7, level: 'hard', slip: 0.2, name: 'Ejderha Mağarası', emoji: '🐲' },
-  { size: 8, level: 'hard', slip: 0.1, name: 'Büyücü Kalesi', emoji: '🏰' },
-  { size: 10, level: 'hard', slip: 0, name: 'Kral Ejderha', emoji: '👑' },
+  { size: 3, level: 'easy', slip: 0, name: 'Minik Başlangıç', emoji: '🐣', world: 'ciftlik' },
+  { size: 4, level: 'easy', slip: 0, name: 'Yavru Kedi', emoji: '🐱', world: 'bahce' },
+  { size: 4, level: 'medium', slip: 0.3, name: 'Orman Kapısı', emoji: '🐿️', world: 'orman' },
+  { size: 5, level: 'medium', slip: 0.2, name: 'Dağ Yolu', emoji: '🐐', world: 'dag' },
+  { size: 5, level: 'hard', slip: 0.4, name: 'Zeki Tilki', emoji: '🦊', world: 'sonbahar' },
+  { size: 6, level: 'medium', slip: 0.1, name: 'Derin Orman', emoji: '🐻', world: 'derin' },
+  { size: 6, level: 'hard', slip: 0.3, name: 'Akıllı Baykuş', emoji: '🦉', world: 'alacakaranlik' },
+  { size: 7, level: 'hard', slip: 0.2, name: 'Ejderha Mağarası', emoji: '🐲', world: 'lav' },
+  { size: 8, level: 'hard', slip: 0.1, name: 'Büyücü Kalesi', emoji: '🧙', world: 'kale' },
+  { size: 10, level: 'hard', slip: 0, name: 'Kral Ejderha', emoji: '🐉', world: 'saray' },
 ];
 
 export const LEVEL_NAMES: Record<Level, string> = { easy: 'Kolay', medium: 'Orta', hard: 'Zor' };

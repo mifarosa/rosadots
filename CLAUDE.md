@@ -13,7 +13,7 @@ Mobile (iOS + Android) Dots and Boxes game built with React Native + Expo. Owner
 ## Game rules (implemented)
 
 - Players take turns drawing one line between two adjacent dots.
-- The player who draws the 4th side of a box owns it (colored tint + X mark, like the paper version) and plays again. One line can close two boxes at once.
+- The player who draws the 4th side of a box owns it (the box fills with the player's color and the player's animal moves in) and plays again. One line can close two boxes at once.
 - Game ends when all boxes are owned; most boxes wins.
 - Board sizes in the menu: 4x4, 6x6, 8x8, 12x12 (square boards; `game.ts` supports any rows x cols).
 
@@ -26,10 +26,11 @@ Pure TypeScript at the repo root (no React / RN imports, so the online server ca
 - `search.ts`: the hard level. Alpha-beta with a transposition table on a compact mutable board; taking a box does not use up depth; iterative deepening under a node/time budget (600 ms), and once few lines are left it reaches the end of the game, so the endgame is perfect (checked against an independent brute force in `ai.test.ts`). Do not make it slower: it blocks the JS thread on a phone.
 - `campaign.ts`: the adventure. `STAGES` (10 stages: board 3x3 to 10x10, computer easy to hard, each with a `slip`), `starsFor` (win = 1 star, clear win 2-3), unlocking, `parseProgress`. Tests: `campaign.test.ts`.
 - `pickMove.ts`: turns a tap into a line (nearest free edge of the tapped box, ignores the middle of big boxes).
-- `theme.ts`: light/dark themes, player color palettes (deeper in light, brighter in dark), each color's animal (`COLOR_ANIMALS`), `pickColor` (picking the other player's color swaps), `tint`, `shade`, `textOn`, `parseSettings`.
+- `theme.ts`: light/dark themes (shown as "Gündüz" / "Gece": the same worlds by day and by night), player color palettes (deeper by day, brighter at night), each color's animal (`COLOR_ANIMALS`, `ANIMAL_NAMES`), `SUN` (the yellow of "do it" buttons, never a player color), `pickColor` (picking the other player's color swaps), `tint`, `mix`, `shade`, `textOn`, `parseSettings`.
+- `worlds.ts`: the colorful places the game is played in (sky, three hills, four emojis). Every adventure stage has its own (`Stage.world`), every board size has one (`worldForSize`), online is space. `worldFor(id, theme)` gives the day or night version. Tests: `worlds.test.ts`.
 - `protocol.ts`: messages between phones and the online server, and the validation of untrusted input. Shared by both sides.
-- `config.ts`: `GameOptions` (opponent friend/cpu, level), `LOCAL_SIZES` and player names. The computer is always player 2 (top panel).
-- Tests next to each file: `game.test.ts`, `ai.test.ts`, `pickMove.test.ts`, `theme.test.ts`, `campaign.test.ts`, `protocol.test.ts`.
+- `config.ts`: `GameOptions` (opponent friend/cpu, level), `LOCAL_SIZES`, `SIZE_ANIMALS` (an animal per board size, for children who cannot read). The computer is always player 2 (top panel).
+- Tests next to each file: `game.test.ts`, `ai.test.ts`, `pickMove.test.ts`, `theme.test.ts`, `worlds.test.ts`, `campaign.test.ts`, `protocol.test.ts`.
 
 Online:
 
@@ -42,10 +43,12 @@ UI (React Native):
 
 - `App.tsx`: the screen flow and the shared state. menu -> adventure map -> stage; menu -> setup (board, difficulty, theme, colors) -> game (vs computer or two people); menu -> online. Loads and saves settings and adventure progress (`storage.ts`, AsyncStorage) before showing anything.
 - `storage.ts`: small JSON helpers on AsyncStorage; `feedback.ts`: haptics (a line selected / drawn, a box won, game over), fired from `GameView`.
+- `components/Scene.tsx`: the scenery behind every screen, drawn with plain Views (`App.tsx` picks the world). `components/Txt.tsx`: ALL text goes through `Txt` (font Baloo 2 from `fonts.ts`; it has every Turkish letter, Fredoka and Lilita One do not have ğ, ş, İ). The weight is in the font name: never set `fontWeight`; use `big` for the heavy one. Plain `Text` is only for emojis.
+- `motion.ts`: `useLoop` (endless animations, still when the phone asks for reduced motion) and `usePop`. `components/DotFace.tsx`: a dot with blinking eyes (the "o"s of `Logo`, the ends of a selected line, the waiting room). `Confetti`, `Cheer` ("Süper!" for 2+ boxes in one turn), `Stars`.
 - `look.tsx`: `LookContext` (theme + per-player colors). Colors are never hard-coded; read them with `useLook()`.
 - `screens/Menu.tsx` (four modes), `screens/Campaign.tsx` (adventure map: winding path, stars, locks), `screens/Setup.tsx` (board, difficulty, theme, colors), `screens/Game.tsx` (turn logic, computer timers, undo, game-over card; also plays adventure stages via the `campaign` prop).
 - `components/Board.tsx`: a transparent `Pressable` overlay sits on top of a `pointerEvents="none"` visual layer, so tap coordinates are exact. `components/PlayerPanel.tsx`: score + own confirm button; kinds `local` / `cpu` / `remote`. `components/GameView.tsx`: the game screen shared by local, computer and online play (panels, board, banner, footer); the parent owns the state. The top panel is rotated 180 degrees for face-to-face play on one phone (not against the computer or online). `components/Fields.tsx`: `Field`, `ColorField`. `components/Buttons.tsx`: `PrimaryButton`, `QuietButton`, `ConfirmButton`, `Segmented` (chunky buttons with a thick darker edge). `components/ResultCard.tsx`: the game-over card.
-- The look is meant for children: each color has an animal friend shown in the player panel, bold rounded shapes, a paper-like card under the board, boxes pop in when won. Captured boxes keep the paper-game X mark.
+- The look is meant for children: full-color worlds instead of white screens, white rounded cards on top, chunky buttons, candy tiles on the board, won boxes get the winner's animal with a burst of sparks. The player to move has a panel full of color and a hopping animal. On the map the whole stage block (balloon and name) must stay one button.
 - Line drawing is select-then-confirm: first tap highlights a line, tapping it again (or the player's own "Çiz" button) draws it.
 
 ## Setup

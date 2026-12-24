@@ -1,8 +1,11 @@
 import { ReactNode, useEffect, useState } from 'react';
-import { Alert, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, Share, StyleSheet, View } from 'react-native';
 import { PrimaryButton, QuietButton } from '../components/Buttons';
+import { DotFace } from '../components/DotFace';
 import { GameView } from '../components/GameView';
-import { isOver, Move, movesBy, Player } from '../game';
+import { ResultCard } from '../components/ResultCard';
+import { Txt } from '../components/Txt';
+import { isOver, Move, movesBy, Player, winner } from '../game';
 import { LookProvider, makeOnlineLook, useLook } from '../look';
 import { OnlineSession, OnlineSnapshot } from '../online/session';
 import { Settings } from '../theme';
@@ -24,14 +27,24 @@ function Waiting({ code, onCancel }: { code: string; onCancel: () => void }) {
   const { theme, colors } = useLook();
   return (
     <View style={styles.waiting}>
-      <Text style={[styles.hint, { color: theme.muted }]}>Oda kodu</Text>
-      <Text style={[styles.code, { color: colors[0] }]}>{code}</Text>
-      <Text style={[styles.hint, { color: theme.ink }]}>Arkadaşına bu kodu ver, katılınca oyun başlar.</Text>
-      <PrimaryButton
-        label="Kodu paylaş"
-        onPress={() => void Share.share({ message: `Rosadots'ta benimle oyna! Oda kodu: ${code}` })}
-      />
-      <Text style={[styles.hint, { color: theme.muted }]}>Rakip bekleniyor…</Text>
+      <View style={[styles.card, { backgroundColor: theme.panel, borderColor: theme.border }]}>
+        <Txt big style={[styles.hint, { color: theme.ink }]}>
+          Oda kodu
+        </Txt>
+        <Txt big style={[styles.code, { color: colors[0] }]}>
+          {code}
+        </Txt>
+        <Txt style={[styles.hint, { color: theme.ink }]}>Arkadaşına bu kodu ver, katılınca oyun başlar.</Txt>
+        <PrimaryButton
+          label="Kodu paylaş"
+          onPress={() => void Share.share({ message: `Rosadots'ta benimle oyna! Oda kodu: ${code}` })}
+        />
+        <View style={styles.dots}>
+          <DotFace size={44} color={colors[0]} />
+          <DotFace size={44} color={colors[1]} delay={700} />
+        </View>
+        <Txt style={[styles.hint, { color: theme.muted }]}>Rakip bekleniyor…</Txt>
+      </View>
       <QuietButton label="Vazgeç" onPress={onCancel} />
     </View>
   );
@@ -59,12 +72,17 @@ export function OnlineGame({
   const [pending, setPending] = useState<Move | null>(null);
   const [sent, setSent] = useState(false);
   const [missed, setMissed] = useState(false);
+  // The result card was put away to look at the board.
+  const [hidden, setHidden] = useState(false);
   const moves = game?.history.length ?? 0;
   // A new game state (or an error) from the server ends the selection.
   useEffect(() => {
     setPending(null);
     setSent(false);
   }, [moves, snap.error]);
+  useEffect(() => {
+    if (moves === 0) setHidden(false); // a rematch
+  }, [moves]);
 
   const now = useNow(snap.deadline !== null);
 
@@ -110,10 +128,20 @@ export function OnlineGame({
           { text: 'Çık', style: 'destructive', onPress: leave },
         ]);
 
+  const rematch = {
+    label: snap.rematch === 'asked' ? 'Rakip bekleniyor…' : 'Rövanş!',
+    disabled: snap.rematch === 'asked',
+    onPress: session.askRematch,
+  };
+
   // One strip at a time, the most important first.
   let banner: ReactNode = null;
   if (snap.opponentLeft) {
-    banner = <Strip text="Rakip oyundan ayrıldı"><PrimaryButton label="Lobiye dön" onPress={session.leave} /></Strip>;
+    banner = (
+      <Strip text="Rakip oyundan ayrıldı">
+        <PrimaryButton label="Lobiye dön" onPress={session.leave} />
+      </Strip>
+    );
   } else if (snap.undo === 'incoming') {
     banner = (
       <Strip text="Rakip son hamlesini geri almak istiyor">
@@ -127,20 +155,15 @@ export function OnlineGame({
     banner = <Strip text="Geri alma isteği gönderildi…" />;
   } else if (snap.notice) {
     banner = <Strip text={snap.notice} />;
-  } else if (over) {
+  } else if (over && hidden) {
     banner = (
-      <Strip text={snap.rematch === 'incoming' ? 'Rakip rövanş istiyor' : ''}>
-        <PrimaryButton
-          label={snap.rematch === 'asked' ? 'Rakip bekleniyor…' : 'Rövanş'}
-          disabled={snap.rematch === 'asked'}
-          onPress={session.askRematch}
-        />
+      <Strip text={snap.rematch === 'incoming' ? 'Rakip rövanş istiyor!' : ''}>
+        <PrimaryButton {...rematch} />
       </Strip>
     );
   }
 
-  const canUndo =
-    !over && snap.undo === 'none' && snap.link === 'online' && opponentOnline && movesBy(game, seat) > 0;
+  const canUndo = !over && snap.undo === 'none' && snap.link === 'online' && opponentOnline && movesBy(game, seat) > 0;
   const names: [string, string] = ['', ''];
   names[seat] = 'Sen';
   names[other] = 'Rakip';
@@ -148,6 +171,16 @@ export function OnlineGame({
   kinds[seat] = 'local';
   const offline: [boolean, boolean] = [false, false];
   offline[other] = !opponentOnline;
+
+  const w = winner(game);
+  const title =
+    snap.rematch === 'incoming'
+      ? 'Rakip rövanş istiyor!'
+      : w === 'draw'
+        ? 'Berabere!'
+        : w === seat
+          ? 'Kazandın!'
+          : 'Bu sefer rakip kazandı';
 
   return (
     <LookProvider value={look}>
@@ -176,6 +209,17 @@ export function OnlineGame({
           </>
         }
       />
+      {over && !hidden && !snap.opponentLeft && (
+        <ResultCard
+          hero={w === 'draw' || w === null ? '🤝' : look.animals[w]}
+          title={title}
+          party={w === seat}
+          faces={look.animals}
+          scores={game.scores}
+          actions={[rematch, { label: 'Çık', onPress: leave, quiet: true }]}
+          onLook={() => setHidden(true)}
+        />
+      )}
     </LookProvider>
   );
 }
@@ -184,18 +228,32 @@ export function OnlineGame({
 function Strip({ text, children }: { text: string; children?: ReactNode }) {
   const { theme } = useLook();
   return (
-    <View style={styles.strip}>
-      {text !== '' && <Text style={[styles.stripText, { color: theme.ink }]}>{text}</Text>}
+    <View style={[styles.strip, { backgroundColor: theme.panel }]}>
+      {text !== '' && (
+        <Txt big style={[styles.stripText, { color: theme.ink }]}>
+          {text}
+        </Txt>
+      )}
       {children && <View style={styles.stripButtons}>{children}</View>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  waiting: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18, padding: 16 },
-  code: { fontSize: 56, fontWeight: '800', letterSpacing: 8 },
-  hint: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
-  strip: { alignItems: 'center', gap: 6 },
-  stripText: { fontSize: 14, fontWeight: '700', textAlign: 'center' },
+  waiting: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 16 },
+  card: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    gap: 8,
+    padding: 20,
+    borderRadius: 34,
+    borderWidth: 3,
+    borderBottomWidth: 9,
+  },
+  code: { fontSize: 58, letterSpacing: 6, marginVertical: -12 },
+  hint: { fontSize: 18, textAlign: 'center' },
+  dots: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  strip: { alignItems: 'center', gap: 4, paddingVertical: 6, paddingHorizontal: 16, borderRadius: 24 },
+  stripText: { fontSize: 16, textAlign: 'center' },
   stripButtons: { flexDirection: 'row', gap: 10 },
 });

@@ -4,6 +4,7 @@ import { feedback } from '../feedback';
 import { GameState, isOver, Move, Player } from '../game';
 import { useLook } from '../look';
 import { Board } from './Board';
+import { Cheer, cheerFor } from './Cheer';
 import { PanelKind, PlayerPanel } from './PlayerPanel';
 
 // The game screen shared by local, computer and online play: two player
@@ -50,17 +51,23 @@ export function GameView({
   // Little vibrations: a line selected, a line drawn, a box won, game over.
   const moves = state.history.length;
   const boxes = state.scores[0] + state.scores[1];
-  const before = useRef({ moves, boxes, over: isOver(state) });
+  const before = useRef({ moves, boxes, streak: 0 });
+  // A person who wins several boxes in one turn gets a cheer.
+  const [cheer, setCheer] = useState<{ id: number; text: string; player: Player } | null>(null);
+  const isPerson = kinds[state.current] === 'local';
   useEffect(() => {
     const prev = before.current;
-    const over = isOver(state);
+    const won = moves > prev.moves ? boxes - prev.boxes : 0;
+    // Winning a box keeps the turn, so an unbroken run belongs to one player.
+    const streak = won > 0 ? prev.streak + won : 0;
     if (moves > prev.moves) {
-      if (over) feedback.finish();
-      else if (boxes > prev.boxes) feedback.capture();
+      if (isOver(state)) feedback.finish();
+      else if (won > 0) feedback.capture();
       else feedback.draw();
     }
-    before.current = { moves, boxes, over };
-  }, [moves, boxes, state]);
+    if (won > 0 && streak >= 2 && isPerson) setCheer({ id: moves, text: cheerFor(streak), player: state.current });
+    before.current = { moves, boxes, streak };
+  }, [moves, boxes, state, isPerson]);
   useEffect(() => {
     if (pending) feedback.select();
   }, [pending]);
@@ -91,9 +98,10 @@ export function GameView({
       >
         {boardSize > 0 && (
           <View style={[styles.card, { backgroundColor: theme.panel, borderColor: theme.border }]}>
-            <Board state={state} size={boardSize - 16} pending={pending} onTap={onTap} onMiss={onMiss} />
+            <Board state={state} size={boardSize - 20} faces={faces} pending={pending} onTap={onTap} onMiss={onMiss} />
           </View>
         )}
+        {cheer && <Cheer key={cheer.id} text={cheer.text} flipped={flipTop && cheer.player !== bottom} />}
       </View>
       {banner}
       {panel(bottom, false)}
@@ -106,7 +114,7 @@ const styles = StyleSheet.create({
   game: { flex: 1, alignItems: 'center', paddingHorizontal: 8, paddingVertical: 6, gap: 6 },
   boardArea: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   // The board sits on a rounded "sheet of paper".
-  card: { padding: 8, borderRadius: 24, borderWidth: 2, borderBottomWidth: 5 },
+  card: { padding: 7, borderRadius: 30, borderWidth: 3, borderBottomWidth: 8 },
   // Extra space above keeps the quiet buttons away from the bottom panel.
-  footer: { flexDirection: 'row', gap: 10, marginTop: 14, marginBottom: 6 },
+  footer: { flexDirection: 'row', gap: 10, marginTop: 10, marginBottom: 6 },
 });

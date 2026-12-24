@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput } from 'react-native';
+import { ScrollView, StyleSheet, TextInput } from 'react-native';
 import { PrimaryButton, QuietButton, Segmented } from '../components/Buttons';
 import { ColorField, Field } from '../components/Fields';
+import { Txt } from '../components/Txt';
+import { SIZE_ANIMALS } from '../config';
+import { FONT } from '../fonts';
 import { BOARD_SIZES } from '../game';
 import { useLook } from '../look';
 import { OnlineSession, OnlineSnapshot } from '../online/session';
@@ -17,7 +20,7 @@ const ERROR_TEXT: Partial<Record<ErrorReason, string>> = {
   server_busy: 'Sunucu şu an dolu, biraz sonra dene',
 };
 
-const SIZE_OPTIONS = BOARD_SIZES.map((n) => ({ value: String(n), label: `${n}x${n}` }));
+const SIZE_OPTIONS = BOARD_SIZES.map((n) => ({ value: String(n), label: `${n}x${n}`, icon: SIZE_ANIMALS[n] }));
 const TIME_OPTIONS = TURN_SECONDS.map((s) => ({ value: String(s), label: s === 0 ? 'Süresiz' : `${s} sn` }));
 
 // Before there is a room: make one, join one by code, or find a stranger.
@@ -43,45 +46,44 @@ export function OnlineLobby({
 
   return (
     <ScrollView contentContainerStyle={styles.lobby} keyboardShouldPersistTaps="handled">
-      <Text style={[styles.title, { color: theme.ink }]}>Online oyun</Text>
-      {!connected && (
-        <Text style={[styles.status, { color: theme.muted }]}>Sunucuya bağlanılıyor…</Text>
-      )}
+      <Txt big style={[styles.title, { color: theme.onSky }]}>
+        Online oyun
+      </Txt>
+      {!connected && <Txt style={[styles.status, { color: theme.onSky }]}>Sunucuya bağlanılıyor…</Txt>}
       {snap.error && ERROR_TEXT[snap.error] && (
-        <Text style={styles.error} onPress={session.dismissError}>
+        <Txt big style={styles.error} onPress={session.dismissError}>
           {ERROR_TEXT[snap.error]}
-        </Text>
+        </Txt>
       )}
 
-      <ColorField who="p1" name="Rengin" settings={settings} onSettings={onSettings} solo />
-      <Field title="Tahta">
+      <ColorField who="p1" name="Senin hayvanın" settings={settings} onSettings={onSettings} solo />
+      <Field title="Tahta ne kadar büyük olsun?">
         <Segmented value={String(size)} onChange={(v) => setSize(Number(v))} options={SIZE_OPTIONS} />
       </Field>
 
-      {snap.queued ? (
-        <Field title="Rakip aranıyor… 🔎">
+      <Field title={snap.queued ? 'Rakip aranıyor…' : 'Hemen oynamak ister misin?'}>
+        {snap.queued ? (
           <QuietButton label="Vazgeç" onPress={session.cancelQuick} />
-        </Field>
-      ) : (
-        <PrimaryButton label="Hızlı eşleşme" disabled={!connected} onPress={() => session.quick(size, color)} />
-      )}
+        ) : (
+          <PrimaryButton label="Hızlı eşleşme" disabled={!connected} onPress={() => session.quick(size, color)} />
+        )}
+      </Field>
 
-      <Field title="Arkadaşınla oyna">
-        <Segmented
-          value={String(turnSeconds)}
-          onChange={(v) => setTurnSeconds(Number(v))}
-          options={TIME_OPTIONS}
-        />
+      <Field title="Arkadaşını çağır">
+        <Segmented value={String(turnSeconds)} onChange={(v) => setTurnSeconds(Number(v))} options={TIME_OPTIONS} />
         <PrimaryButton label="Oda kur" disabled={!connected} onPress={() => session.create(size, turnSeconds, color)} />
+      </Field>
+
+      <Field title="Arkadaşının kodu var mı?">
         <TextInput
           value={code}
           onChangeText={(t) => setCode(normalizeCode(t))}
-          placeholder="ODA KODU"
+          placeholder="KODU YAZ"
           placeholderTextColor={theme.muted}
           autoCapitalize="characters"
           autoCorrect={false}
           maxLength={ROOM_CODE_LENGTH}
-          style={[styles.input, { color: theme.ink, borderColor: theme.border, backgroundColor: theme.panel }]}
+          style={[styles.input, { color: theme.ink, borderColor: theme.border, backgroundColor: theme.cells[0] }]}
         />
         <PrimaryButton
           label="Koda katıl"
@@ -96,18 +98,36 @@ export function OnlineLobby({
 }
 
 const styles = StyleSheet.create({
-  lobby: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 18, padding: 16 },
-  title: { fontSize: 28, fontWeight: '800' },
-  status: { fontSize: 14 },
-  error: { color: '#e5484d', fontSize: 15, fontWeight: '700', textAlign: 'center' },
-  input: {
-    width: 200,
-    paddingVertical: 10,
-    borderWidth: 2,
-    borderRadius: 14,
-    fontSize: 26,
-    fontWeight: '800',
-    letterSpacing: 6,
+  lobby: {
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: 480,
+    gap: 12,
+    padding: 14,
+  },
+  title: { fontSize: 34, marginBottom: -4 },
+  status: { fontSize: 16 },
+  error: {
+    fontSize: 17,
     textAlign: 'center',
+    color: '#ffffff',
+    backgroundColor: '#d92436',
+    paddingHorizontal: 18,
+    borderRadius: 18,
+    overflow: 'hidden',
+  },
+  input: {
+    width: 220,
+    height: 62,
+    borderWidth: 3,
+    borderRadius: 20,
+    fontFamily: FONT.big,
+    fontSize: 26,
+    letterSpacing: 4,
+    textAlign: 'center',
+    padding: 0,
   },
 });

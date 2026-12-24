@@ -24,6 +24,9 @@ assert.equal(STAGES[0].level, 'easy');
 assert.equal(STAGES[STAGES.length - 1].level, 'hard');
 assert.equal(STAGES[STAGES.length - 1].slip, 0, 'the last stage is played without mistakes');
 for (const s of STAGES) assert.ok(s.slip >= 0 && s.slip < 1 && s.size >= 3 && s.name && s.emoji);
+// Every stage looks different: its own world and its own mascot.
+assert.equal(new Set(STAGES.map((s) => s.world)).size, STAGES.length);
+assert.equal(new Set(STAGES.map((s) => s.emoji)).size, STAGES.length);
 // Within one board size the computer never gets easier.
 for (let i = 1; i < STAGES.length; i++) {
   if (STAGES[i].size === STAGES[i - 1].size) assert.ok(RANK[STAGES[i].level] >= RANK[STAGES[i - 1].level]);

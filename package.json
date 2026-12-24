@@ -5,6 +5,7 @@
   "dependencies": {
     "@react-native-async-storage/async-storage": "^2.2.0",
     "expo": "~58.0.26",
+    "expo-font": "~58.0.12",
     "expo-haptics": "~58.0.8",
     "expo-splash-screen": "~58.0.14",
     "expo-status-bar": "~58.0.5",
@@ -23,7 +24,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "tsx game.test.ts && tsx ai.test.ts && tsx pickMove.test.ts && tsx theme.test.ts && tsx campaign.test.ts && tsx protocol.test.ts && tsx server/src/rooms.test.ts",
+    "test": "tsx game.test.ts && tsx ai.test.ts && tsx pickMove.test.ts && tsx theme.test.ts && tsx worlds.test.ts && tsx campaign.test.ts && tsx protocol.test.ts && tsx server/src/rooms.test.ts",
     "typecheck": "tsc --noEmit --noUnusedLocals --noUnusedParameters"
   },
   "private": true
