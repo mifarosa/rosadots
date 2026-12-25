@@ -207,7 +207,7 @@ export function OnlineGame({
           <>
             <QuietButton label="Çık" onPress={askLeave} />
             <QuietButton label="Geri Al İste" disabled={!canUndo} onPress={session.askUndo} />
-            <SoundButton />
+            <SoundButton small />
           </>
         }
       />

@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { OnlineSession } from '../online/session';
 import { Settings } from '../theme';
 import { OnlineGame } from './OnlineGame';
@@ -31,7 +32,9 @@ export function Online({
   }, [session]);
 
   return snap.room ? (
-    <OnlineGame snap={snap} session={session} settings={settings} onExit={onExit} />
+    <SafeAreaView style={{ flex: 1 }}>
+      <OnlineGame snap={snap} session={session} settings={settings} onExit={onExit} />
+    </SafeAreaView>
   ) : (
     <OnlineLobby snap={snap} session={session} settings={settings} onSettings={onSettings} onBack={onExit} />
   );

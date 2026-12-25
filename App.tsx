@@ -34,6 +34,8 @@ type Screen =
   | { name: 'game'; size: number; options: GameOptions }
   | { name: 'online' };
 
+const FULL_SCREEN: Screen['name'][] = ['campaign', 'setup', 'online'];
+
 // The scenery behind each screen.
 function worldOf(screen: Screen): WorldId {
   switch (screen.name) {
@@ -98,15 +100,14 @@ export default function App() {
         <SoundProvider value={{ on: settings.sound, toggle: toggleSound }}>
           <View style={styles.root}>
             <Scene world={worldOf(screen)} bare={screen.name !== 'stage' && screen.name !== 'game'} />
-            {/* The map runs to the very bottom of the screen. */}
-            <SafeAreaView
-              style={styles.root}
-              edges={screen.name === 'campaign' ? ['top'] : ['top', 'bottom', 'left', 'right']}
-            >
+            {/* Scrolling screens run to the edges of the screen; their TopBar keeps clear of the clock. */}
+            <SafeAreaView style={styles.root} edges={FULL_SCREEN.includes(screen.name) ? [] : undefined}>
               <StatusBar style={look.theme.statusBar} />
               {screen.name === 'menu' && (
                 <Menu
                   progress={progress}
+                  settings={settings}
+                  onSettings={changeSettings}
                   onCampaign={map}
                   onCpu={() => setScreen({ name: 'setup', mode: 'cpu' })}
                   onFriend={() => setScreen({ name: 'setup', mode: 'friend' })}

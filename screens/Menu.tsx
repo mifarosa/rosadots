@@ -4,11 +4,12 @@ import { nextStage, Progress, STAGES } from '../campaign';
 import { Tile } from '../components/Buttons';
 import { Logo } from '../components/Logo';
 import { SoundButton } from '../components/SoundButton';
+import { ThemeButton } from '../components/ThemeButton';
 import { Txt } from '../components/Txt';
 import { feedback } from '../feedback';
 import { useLook } from '../look';
 import { useLoop } from '../motion';
-import { ANIMAL_NAMES, COLOR_ANIMALS, COLOR_IDS, ColorId, PALETTE } from '../theme';
+import { ANIMAL_NAMES, COLOR_ANIMALS, COLOR_IDS, ColorId, PALETTE, Settings } from '../theme';
 
 // An animal on the meadow. It hops now and then, and does a flip when tapped.
 function Animal({ id, size, delay }: { id: ColorId; size: number; delay: number }) {
@@ -51,12 +52,16 @@ function Animal({ id, size, delay }: { id: ColorId; size: number; delay: number 
 
 export function Menu({
   progress,
+  settings,
+  onSettings,
   onCampaign,
   onCpu,
   onFriend,
   onOnline,
 }: {
   progress: Progress;
+  settings: Settings;
+  onSettings: (s: Settings) => void;
   onCampaign: () => void;
   onCpu: () => void;
   onFriend: () => void;
@@ -68,7 +73,8 @@ export function Menu({
   const next = nextStage(progress);
   return (
     <ScrollView contentContainerStyle={styles.menu}>
-      <View style={styles.sound}>
+      <View style={styles.switches}>
+        <ThemeButton settings={settings} onSettings={onSettings} />
         <SoundButton />
       </View>
       <View style={styles.title}>
@@ -107,11 +113,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: 34,
+    paddingTop: 8,
     paddingBottom: 18,
     gap: 18,
   },
-  sound: { position: 'absolute', top: 6, right: 14 },
+  switches: { alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'space-between' },
   title: { alignItems: 'center' },
   subtitle: { fontSize: 19, marginTop: -8 },
   tiles: { alignSelf: 'stretch', maxWidth: 460, gap: 14 },

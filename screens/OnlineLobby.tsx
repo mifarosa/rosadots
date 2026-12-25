@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, TextInput } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { PrimaryButton, QuietButton, Segmented } from '../components/Buttons';
 import { ColorField, Field } from '../components/Fields';
+import { TopBar, useBarSpace } from '../components/TopBar';
 import { Txt } from '../components/Txt';
 import { SIZE_ANIMALS } from '../config';
 import { FONT } from '../fonts';
@@ -38,6 +39,7 @@ export function OnlineLobby({
   onBack: () => void;
 }) {
   const { theme } = useLook();
+  const space = useBarSpace();
   const [size, setSize] = useState(6);
   const [turnSeconds, setTurnSeconds] = useState(0);
   const [code, setCode] = useState('');
@@ -45,70 +47,75 @@ export function OnlineLobby({
   const color = settings.p1;
 
   return (
-    <ScrollView contentContainerStyle={styles.lobby} keyboardShouldPersistTaps="handled">
-      <Txt big style={[styles.title, { color: theme.onSky }]}>
-        Online oyun
-      </Txt>
-      {!connected && <Txt style={[styles.status, { color: theme.onSky }]}>Sunucuya bağlanılıyor…</Txt>}
-      {snap.error && ERROR_TEXT[snap.error] && (
-        <Txt big style={styles.error} onPress={session.dismissError}>
-          {ERROR_TEXT[snap.error]}
-        </Txt>
-      )}
-
-      <ColorField who="p1" name="Senin hayvanın" settings={settings} onSettings={onSettings} solo />
-      <Field title="Tahta ne kadar büyük olsun?">
-        <Segmented value={String(size)} onChange={(v) => setSize(Number(v))} options={SIZE_OPTIONS} />
-      </Field>
-
-      <Field title={snap.queued ? 'Rakip aranıyor…' : 'Hemen oynamak ister misin?'}>
-        {snap.queued ? (
-          <QuietButton label="Vazgeç" onPress={session.cancelQuick} />
-        ) : (
-          <PrimaryButton label="Hızlı eşleşme" disabled={!connected} onPress={() => session.quick(size, color)} />
+    <View style={styles.screen}>
+      <ScrollView
+        contentContainerStyle={[styles.lobby, { paddingTop: space.top, paddingBottom: space.bottom }]}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
+        {!connected && <Txt style={[styles.status, { color: theme.onSky }]}>Sunucuya bağlanılıyor…</Txt>}
+        {snap.error && ERROR_TEXT[snap.error] && (
+          <Txt big style={styles.error} onPress={session.dismissError}>
+            {ERROR_TEXT[snap.error]}
+          </Txt>
         )}
-      </Field>
 
-      <Field title="Arkadaşını çağır">
-        <Segmented value={String(turnSeconds)} onChange={(v) => setTurnSeconds(Number(v))} options={TIME_OPTIONS} />
-        <PrimaryButton label="Oda kur" disabled={!connected} onPress={() => session.create(size, turnSeconds, color)} />
-      </Field>
+        <ColorField who="p1" name="Senin hayvanın" settings={settings} onSettings={onSettings} solo />
+        <Field title="Tahta ne kadar büyük olsun?">
+          <Segmented value={String(size)} onChange={(v) => setSize(Number(v))} options={SIZE_OPTIONS} />
+        </Field>
 
-      <Field title="Arkadaşının kodu var mı?">
-        <TextInput
-          value={code}
-          onChangeText={(t) => setCode(normalizeCode(t))}
-          placeholder="KODU YAZ"
-          placeholderTextColor={theme.muted}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          maxLength={ROOM_CODE_LENGTH}
-          style={[styles.input, { color: theme.ink, borderColor: theme.border, backgroundColor: theme.cells[0] }]}
-        />
-        <PrimaryButton
-          label="Koda katıl"
-          disabled={!connected || code.length !== ROOM_CODE_LENGTH}
-          onPress={() => session.join(code, color)}
-        />
-      </Field>
+        <Field title={snap.queued ? 'Rakip aranıyor…' : 'Hemen oynamak ister misin?'}>
+          {snap.queued ? (
+            <QuietButton label="Vazgeç" onPress={session.cancelQuick} />
+          ) : (
+            <PrimaryButton label="Hızlı eşleşme" disabled={!connected} onPress={() => session.quick(size, color)} />
+          )}
+        </Field>
 
-      <QuietButton label="Geri" onPress={onBack} />
-    </ScrollView>
+        <Field title="Arkadaşını çağır">
+          <Segmented value={String(turnSeconds)} onChange={(v) => setTurnSeconds(Number(v))} options={TIME_OPTIONS} />
+          <PrimaryButton
+            label="Oda kur"
+            disabled={!connected}
+            onPress={() => session.create(size, turnSeconds, color)}
+          />
+        </Field>
+
+        <Field title="Arkadaşının kodu var mı?">
+          <TextInput
+            value={code}
+            onChangeText={(t) => setCode(normalizeCode(t))}
+            placeholder="KODU YAZ"
+            placeholderTextColor={theme.muted}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            maxLength={ROOM_CODE_LENGTH}
+            style={[styles.input, { color: theme.ink, borderColor: theme.border, backgroundColor: theme.cells[0] }]}
+          />
+          <PrimaryButton
+            label="Koda katıl"
+            disabled={!connected || code.length !== ROOM_CODE_LENGTH}
+            onPress={() => session.join(code, color)}
+          />
+        </Field>
+      </ScrollView>
+      <TopBar title="Online oyun" onBack={onBack} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
   lobby: {
     flexGrow: 1,
     alignItems: 'center',
-    justifyContent: 'center',
     alignSelf: 'center',
     width: '100%',
     maxWidth: 480,
     gap: 12,
-    padding: 14,
+    paddingHorizontal: 14,
   },
-  title: { fontSize: 34, marginBottom: -4 },
   status: { fontSize: 16 },
   error: {
     fontSize: 17,

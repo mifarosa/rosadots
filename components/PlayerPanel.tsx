@@ -123,7 +123,7 @@ export function PlayerPanel({
           {score}
         </Txt>
       </Animated.View>
-      {kind === 'local' && <ConfirmButton disabled={!active || pending === null} onPress={onConfirm} />}
+      {kind === 'local' && <ConfirmButton ink={ink} disabled={!active || pending === null} onPress={onConfirm} />}
     </View>
   );
 }

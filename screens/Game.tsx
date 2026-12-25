@@ -172,7 +172,7 @@ export function Game({
               onPress={() => reset(vsCpu ? undoTo(state, 0) : undo(state))}
             />
             <QuietButton label={campaign ? 'Yeniden' : 'Yeni Oyun'} onPress={again} />
-            <SoundButton />
+            <SoundButton small />
           </>
         }
       />

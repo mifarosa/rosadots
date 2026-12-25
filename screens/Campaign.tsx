@@ -1,8 +1,9 @@
 import { ComponentRef, useRef } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { isUnlocked, LEVEL_NAMES, nextStage, Progress, STAGES, totalStars } from '../campaign';
-import { edge, QuietButton, tapped } from '../components/Buttons';
+import { edge, tapped } from '../components/Buttons';
 import { Stars } from '../components/Stars';
+import { TopBar, useBarSpace } from '../components/TopBar';
 import { Txt } from '../components/Txt';
 import { useLook } from '../look';
 import { useLoop } from '../motion';
@@ -42,31 +43,20 @@ export function Campaign({
   const { theme, animals } = useLook();
   const { width } = useWindowDimensions();
   const w = Math.min(width, 560);
+  const space = useBarSpace();
   const current = nextStage(progress);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const centerY = (i: number) => i * BAND + BAND / 2 + 34;
 
   return (
     <View style={styles.screen}>
-      <View style={styles.header}>
-        <QuietButton label="Geri" onPress={onBack} />
-        <Txt big style={[styles.title, { color: theme.onSky }]}>
-          Macera
-        </Txt>
-        <View style={[styles.total, { backgroundColor: theme.panel, borderColor: theme.border }]}>
-          <Txt big style={[styles.totalText, { color: theme.ink }]}>
-            <Text>⭐ </Text>
-            {totalStars(progress)}
-          </Txt>
-        </View>
-      </View>
       <ScrollView
         ref={scroll}
         style={styles.scroll}
         showsVerticalScrollIndicator={false}
-        onLayout={() => scroll.current?.scrollTo({ y: Math.max(0, centerY(current) - 260), animated: false })}
+        onLayout={() => scroll.current?.scrollTo({ y: Math.max(0, centerY(current) - 200), animated: false })}
       >
-        <View style={[styles.map, { height: STAGES.length * BAND + 60 }]}>
+        <View style={[styles.map, { marginTop: space.top + 10, height: STAGES.length * BAND + 60 }]}>
           {/* The worlds: every hill overlaps the world above it. */}
           {STAGES.map((stage, i) => {
             const { hills, things } = worldFor(stage.world, theme.id);
@@ -104,9 +94,14 @@ export function Campaign({
                 <Text style={[styles.thing, { top: i * BAND + 78, fontSize: 48 }, far ? { left: 26 } : { right: 26 }]}>
                   {things[0]}
                 </Text>
-                <Text style={[styles.thing, { top: i * BAND + 150, fontSize: 32 }, far ? { left: 92 } : { right: 92 }]}>
-                  {things[1]}
-                </Text>
+                {/* The player's animal stands here on the stage to play. */}
+                {i !== current && (
+                  <Text
+                    style={[styles.thing, { top: i * BAND + 150, fontSize: 32 }, far ? { left: 92 } : { right: 92 }]}
+                  >
+                    {things[1]}
+                  </Text>
+                )}
               </View>
             );
           })}
@@ -149,8 +144,7 @@ export function Campaign({
                       <View
                         style={[
                           styles.node,
-                          i === current && open && styles.current,
-                          edge(open ? '#ffffff' : '#cfc6e8', pressed),
+                          edge(open ? '#ffffff' : '#cfc6e8', pressed, i === current && open ? SUN : undefined),
                         ]}
                       >
                         <Text style={styles.emoji}>{open ? stage.emoji : '🔒'}</Text>
@@ -180,22 +174,23 @@ export function Campaign({
           </View>
         </View>
       </ScrollView>
+      <TopBar
+        title="Macera"
+        onBack={onBack}
+        right={
+          <Txt big style={[styles.total, { color: theme.ink }]}>
+            <Text>⭐ </Text>
+            {totalStars(progress)}
+          </Txt>
+        }
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    height: 58,
-  },
-  title: { fontSize: 32 },
-  total: { minWidth: 64, alignItems: 'center', paddingHorizontal: 12, borderRadius: 18, borderWidth: 2 },
-  totalText: { fontSize: 17 },
+  total: { fontSize: 19 },
   scroll: { flex: 1 },
   map: { overflow: 'hidden' },
   hill: { position: 'absolute' },
@@ -204,9 +199,8 @@ const styles = StyleSheet.create({
   stone: { position: 'absolute', width: 14, height: 14, borderRadius: 7 },
   stage: { position: 'absolute', width: 180, alignItems: 'center' },
   node: { width: NODE, height: NODE, borderRadius: NODE / 2, alignItems: 'center', justifyContent: 'center' },
-  current: { borderWidth: 5, borderColor: SUN },
   emoji: { fontSize: 50 },
-  label: { alignItems: 'center', marginTop: -8, paddingHorizontal: 14, paddingBottom: 3, borderRadius: 18 },
+  label: { alignItems: 'center', marginTop: -12, paddingHorizontal: 14, paddingBottom: 3, borderRadius: 18 },
   name: { fontSize: 16, marginBottom: -6 },
   detail: { fontSize: 13 },
   traveller: { position: 'absolute', fontSize: 46 },

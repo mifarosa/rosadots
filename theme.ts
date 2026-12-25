@@ -5,15 +5,6 @@ export type ColorId = 'pembe' | 'mavi' | 'yesil' | 'turuncu' | 'mor' | 'turkuaz'
 
 export const COLOR_IDS: ColorId[] = ['pembe', 'mavi', 'yesil', 'turuncu', 'mor', 'turkuaz'];
 
-export const COLOR_NAMES: Record<ColorId, string> = {
-  pembe: 'Pembe',
-  mavi: 'Mavi',
-  yesil: 'Yeşil',
-  turuncu: 'Turuncu',
-  mor: 'Mor',
-  turkuaz: 'Turkuaz',
-};
-
 // Every color has an animal friend, shown next to the player's name.
 export const COLOR_ANIMALS: Record<ColorId, string> = {
   pembe: '🐰',
