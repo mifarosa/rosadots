@@ -91,7 +91,7 @@ The bundle id / package cannot change after store release.
 2. Preview-then-confirm mode (first tap highlights the line, second tap confirms), keep Undo.
 3. Haptics (`expo-haptics`) and sound effects (`expo-audio`) are done.
 4. Play vs computer: easy, medium and hard are done, plus a 10-stage adventure.
-5. Online multiplayer: code is written and tested (room codes, reconnect, quick match, move clock, undo with consent, rematch). Still to do: deploy `server/` with `server/install.sh` (needs the DNS A record `rosadots.mifarosa.com` -> `217.18.208.118` and ports 80/443 open in the hosting provider's firewall), then try it on two real phones. Settings and adventure progress are saved on the phone. Not done yet: push notification when it is your turn. Check the live server with `cd server && npm run smoke`.
+5. Online multiplayer: code is written and tested (room codes, reconnect, quick match, move clock, undo with consent, rematch). The server is live at `wss://rosadots.mifarosa.com` (update it by running `server/install.sh` again on the host). Still to do: try it on two real phones. Settings and adventure progress are saved on the phone. Not done yet: push notification when it is your turn. Check the live server with `cd server && npm run smoke`.
 6. Store prep: icon, splash, privacy policy, EAS Build for iOS/Android.
 
 ## Known notes
